@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- O programa não usa logs próprios; esta configuração apenas silencia o Apache POI. -->
+<Configuration status="OFF">
+    <Loggers>
+        <Root level="OFF"/>
+    </Loggers>
+</Configuration>

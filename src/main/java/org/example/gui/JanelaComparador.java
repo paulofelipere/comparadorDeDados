@@ -1,0 +1,2489 @@
+package org.example.gui;
+
+import org.example.comparacao.ComparacaoMultipla;
+import org.example.comparacao.ComparacaoAcumulada;
+import org.example.comparacao.ComparadorNomes;
+import org.example.comparacao.ConferenciaExame;
+import org.example.comparacao.ConferenciaExames;
+import org.example.comparacao.Datas;
+import org.example.comparacao.Duplicado;
+import org.example.comparacao.NomeIgual;
+import org.example.comparacao.ResultadoComparacao;
+import org.example.excecao.LeituraException;
+import org.example.leitor.DetectorColuna;
+import org.example.leitor.LeitorCsv;
+import org.example.leitor.LeitorXlsx;
+import org.example.modelo.FonteNomes;
+import org.example.modelo.TipoArquivo;
+import org.example.relatorio.ExportadorRelatorio;
+import org.example.servico.ParametrosComparacao;
+import org.example.servico.ServicoComparacao;
+
+import javax.imageio.ImageIO;
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListModel;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.Scrollable;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.UIManager;
+import javax.swing.WindowConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+
+/**
+ * Janela principal da interface gráfica do comparador de nomes.
+ *
+ * <p>Os dois arquivos podem ser CSV, XLSX ou uma combinação dos dois tipos.</p>
+ */
+public final class JanelaComparador extends JFrame {
+
+    private static final String TITULO = "Comparador de Dados";
+
+    /**
+     * Link do perfil no LinkedIn. Pode ser sobrescrito na execução com
+     * {@code -Dlinkedin.url=https://...}.
+     */
+    private static final String LINKEDIN_URL = System.getProperty("linkedin.url",
+            "https://www.linkedin.com/in/paulofeliperezende/");
+
+    /**
+     * Link do perfil no GitHub. Pode ser sobrescrito na execução com
+     * {@code -Dgithub.url=https://...}.
+     */
+    private static final String GITHUB_URL = System.getProperty("github.url",
+            "https://github.com/paulofelipere");
+    private static final Color TEXTO_SUAVE = new Color(87, 96, 106);
+    private static final Color BORDA = new Color(208, 215, 222);
+    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
+    private static final String[] TIPOS = {"Automático", "CSV", "XLSX"};
+    private static final String PRIMEIRA_ABA = "Primeira aba";
+
+    /** Ícone 0x0 para remover o recuo de check/ícone dos itens de menu. */
+    private static final Icon ICONE_VAZIO = new Icon() {
+        @Override
+        public void paintIcon(Component componente, Graphics desenho, int x, int y) {
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 0;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 0;
+        }
+    };
+
+    private final JTextField campoArquivo1 = new JTextField();
+    private final JTextField campoArquivo2 = new JTextField();
+    private final JComboBox<String> tipoArquivo1 = new JComboBox<>(TIPOS);
+    private final JComboBox<String> tipoArquivo2 = new JComboBox<>(TIPOS);
+    private final JTextField campoColuna1 = new JTextField();
+    private final JTextField campoColuna2 = new JTextField();
+    private final SeletorAba seletorAba1 = new SeletorAba("Aba 1:");
+    private final SeletorAba seletorAba2 = new SeletorAba("Aba 2:");
+    private final JComboBox<String> comboDelimitador = new JComboBox<>(new String[]{
+            "Automático", "Ponto e vírgula (;)", "Vírgula (,)", "Tabulação", "Barra vertical (|)"});
+    private final JComboBox<String> comboCodificacao = new JComboBox<>(new String[]{
+            "Automático", "UTF-8", "Windows-1252", "ISO-8859-1"});
+    private final JSpinner spinnerLimiar = new JSpinner(new SpinnerNumberModel(0.88, 0.50, 1.00, 0.01));
+    private final JSpinner spinnerLimiarExames = new JSpinner(new SpinnerNumberModel(80, 50, 100, 5));
+    private final JCheckBox checkSimilaridade = new JCheckBox("Procurar nomes parecidos", true);
+    private final JCheckBox checkTodasAbas = new JCheckBox("Comparar todas as abas (XLSX)");
+    private final JCheckBox checkSemCabecalho1 = new JCheckBox("Arquivo 1 sem cabeçalho");
+    private final JCheckBox checkSemCabecalho2 = new JCheckBox("Arquivo 2 sem cabeçalho");
+
+    private final JButton botaoComparar = new JButton("Comparar");
+    private final JButton botaoExportar = new JButton("Exportar relatório...");
+    private final JButton botaoAdicionar = new JButton("Adicionar arquivo...");
+    private final JButton botaoCongelar = new JButton("Congelar resultado");
+    private final JButton botaoCompararCongelado = new JButton("Comparar novo arquivo...");
+    private final JButton botaoDescongelar = new JButton("Descongelar");
+    private final JButton botaoRemoverComparacao = new JButton("Remover comparação");
+    private final JLabel rotuloCongelado = new JLabel();
+    private final JPanel painelCongelado = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+    private final JButton botaoRemoverAdicional = new JButton("Remover");
+    private final JToggleButton botaoOpcoesAvancadas = new JToggleButton("Opções avançadas");
+    private final JButton botaoPadroes = new JButton("Restaurar padrões");
+
+    private final DefaultListModel<String> modeloAdicionais = new DefaultListModel<>();
+    private final JList<String> listaAdicionais = new JList<>(modeloAdicionais);
+    private final JPanel painelAdicionais = new JPanel(new BorderLayout(6, 4));
+    private JPanel painelOpcoes;
+
+    private final JLabel rotuloDetalhes = new JLabel("As colunas de nomes são detectadas automaticamente.");
+    private final JLabel rotuloStatus = new JLabel("Pronto.");
+    private final JLabel[] valoresResumo = new JLabel[8];
+    private final JProgressBar progresso = new JProgressBar();
+    private final JTabbedPane abas = new JTabbedPane();
+    private final JComboBox<String> comboAbasResultado = new JComboBox<>();
+    private final JButton botaoAbaAnterior = new JButton("<");
+    private final JButton botaoAbaProximo = new JButton(">");
+    private final JPanel painelSeletorAba = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final Map<Component, JTextField> filtrosPorPainel = new LinkedHashMap<>();
+
+    private JMenuItem menuExportar;
+    private ComparacaoMultipla comparacaoAtual;
+    private ResultadoComparacao resultadoAtual;
+    private FonteNomes baseCongelada;
+    private List<ResultadoComparacao> resultadosCongelados = new ArrayList<>();
+    private List<String> rotulosCongelados = new ArrayList<>();
+    private List<String> avisosCongelados = new ArrayList<>();
+    private boolean exibindoCongelado;
+    private Path ultimoDiretorio;
+    private boolean atualizandoSeletor;
+    private SwingWorker<ComparacaoMultipla, Void> trabalhoAtual;
+
+    public JanelaComparador(String arquivo1Inicial, String arquivo2Inicial) {
+        super(TITULO);
+        configurarAparencia();
+        this.ultimoDiretorio = diretorioInicial();
+        montarInterface();
+        preencherArquivoInicial(campoArquivo1, tipoArquivo1, arquivo1Inicial);
+        preencherArquivoInicial(campoArquivo2, tipoArquivo2, arquivo2Inicial);
+        atualizarSeletorAba1();
+        atualizarSeletorAba2();
+        setIconImage(criarIcone());
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent evento) {
+                solicitarSaida();
+            }
+        });
+        Rectangle area = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int largura = Math.min(1120, Math.max(920, area.width - 40));
+        int altura = Math.min(780, Math.max(660, area.height - 40));
+        setMinimumSize(new Dimension(Math.min(920, largura), Math.min(660, altura)));
+        setSize(largura, altura);
+        setLocationRelativeTo(null);
+    }
+
+    /**
+     * Abre a janela na thread de interface do Swing.
+     * Os argumentos podem conter caminhos de arquivos para já preencher os campos.
+     */
+    public static void abrir(String[] argumentos) {
+        List<String> arquivos = new ArrayList<>();
+        for (String argumento : argumentos) {
+            String minusculo = argumento.toLowerCase(Locale.ROOT);
+            if (minusculo.endsWith(".csv") || minusculo.endsWith(".xlsx") || minusculo.endsWith(".xls")) {
+                arquivos.add(argumento);
+            }
+        }
+        String arquivo1 = arquivos.isEmpty() ? null : arquivos.get(0);
+        String arquivo2 = arquivos.size() < 2 ? null : arquivos.get(1);
+        SwingUtilities.invokeLater(() -> new JanelaComparador(arquivo1, arquivo2).setVisible(true));
+    }
+
+    private static void configurarAparencia() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+            // Mantém o visual padrão do Java se o sistema não fornecer um Look and Feel.
+        }
+        UIManager.put("Table.showGrid", Boolean.TRUE);
+        UIManager.put("Button.disabledText", new Color(120, 120, 120));
+        UIManager.put("Button.disabledForeground", new Color(120, 120, 120));
+        // Remove o recuo reservado para ícones de check nos menus (Windows LAF).
+        UIManager.put("MenuItem.minimumTextOffset", 0);
+        UIManager.put("Menu.minimumTextOffset", 0);
+        UIManager.put("MenuItem.afterCheckIconGap", 0);
+        UIManager.put("Menu.afterCheckIconGap", 0);
+        UIManager.put("MenuItem.checkIcon", ICONE_VAZIO);
+        UIManager.put("Menu.checkIcon", ICONE_VAZIO);
+    }
+
+    private static Path diretorioInicial() {
+        Path dados = Path.of("dados");
+        if (Files.isDirectory(dados)) {
+            return dados.toAbsolutePath();
+        }
+        return Path.of(System.getProperty("user.home"));
+    }
+
+    private static Image criarIcone() {
+        int tamanho = 64;
+        BufferedImage imagem = new BufferedImage(tamanho, tamanho, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D desenho = imagem.createGraphics();
+        desenho.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        desenho.setColor(new Color(37, 99, 235));
+        desenho.fillRoundRect(2, 2, tamanho - 4, tamanho - 4, 16, 16);
+        desenho.setColor(Color.WHITE);
+        desenho.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        desenho.drawLine(17, 33, 28, 45);
+        desenho.drawLine(28, 45, 48, 21);
+        desenho.dispose();
+        return imagem;
+    }
+
+    private void montarInterface() {
+        JPanel raiz = new JPanel(new BorderLayout(0, 12));
+        raiz.setBorder(BorderFactory.createEmptyBorder(14, 16, 8, 16));
+        raiz.add(criarPainelSuperior(), BorderLayout.NORTH);
+        raiz.add(criarPainelResultado(), BorderLayout.CENTER);
+        raiz.add(criarBarraStatus(), BorderLayout.SOUTH);
+        setContentPane(raiz);
+        setJMenuBar(criarMenu());
+        getRootPane().setDefaultButton(botaoComparar);
+        getRootPane().registerKeyboardAction(evento -> focarFiltroAtual(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+
+        botaoComparar.addActionListener(evento -> comparar());
+        botaoExportar.addActionListener(evento -> exportarRelatorio());
+        botaoExportar.setEnabled(false);
+        botaoAdicionar.addActionListener(evento -> adicionarArquivos());
+        botaoCongelar.setEnabled(false);
+        botaoCongelar.setToolTipText("Congela a união dos registros comparados para servir de base "
+                + "aos próximos arquivos.");
+        botaoCongelar.addActionListener(evento -> congelarResultado());
+        botaoCompararCongelado.setToolTipText("Escolhe um novo arquivo (primeira aba) e compara "
+                + "com o resultado congelado.");
+        botaoCompararCongelado.addActionListener(evento -> compararNovoComCongelado());
+        botaoDescongelar.setToolTipText("Descarta a base congelada.");
+        botaoDescongelar.addActionListener(evento -> descongelar());
+        botaoRemoverComparacao.setEnabled(false);
+        botaoRemoverComparacao.setToolTipText(
+                "Remove a comparação selecionada da lista. A base congelada não é alterada.");
+        botaoRemoverComparacao.addActionListener(evento -> removerComparacaoAtual());
+        botaoRemoverAdicional.setEnabled(false);
+        botaoRemoverAdicional.addActionListener(evento -> removerAdicionalSelecionado());
+        listaAdicionais.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listaAdicionais.addListSelectionListener(evento -> {
+            if (!evento.getValueIsAdjusting()) {
+                botaoRemoverAdicional.setEnabled(listaAdicionais.getSelectedIndex() >= 0);
+            }
+        });
+        botaoOpcoesAvancadas.setToolTipText("Mostrar ou ocultar colunas, limiar, formato e cabeçalho.");
+        botaoOpcoesAvancadas.addActionListener(evento -> {
+            boolean mostrar = botaoOpcoesAvancadas.isSelected();
+            painelOpcoes.setVisible(mostrar);
+            botaoOpcoesAvancadas.setText(mostrar ? "Ocultar opções" : "Opções avançadas");
+            if (painelOpcoes.getParent() != null) {
+                painelOpcoes.getParent().revalidate();
+                painelOpcoes.getParent().repaint();
+            }
+        });
+        botaoPadroes.addActionListener(evento -> restaurarPadroes());
+        botaoPadroes.setToolTipText("Restaura colunas, limiar, formato e cabeçalho para os valores padrão.");
+
+        instalarArrastarArquivo(campoArquivo1, tipoArquivo1);
+        instalarArrastarArquivo(campoArquivo2, tipoArquivo2);
+        campoColuna1.setToolTipText("Nome ou número (1-based) da coluna. Deixe vazio para detectar.");
+        campoColuna2.setToolTipText("Nome ou número (1-based) da coluna. Deixe vazio para detectar.");
+        spinnerLimiar.setToolTipText("Similaridade mínima para sugerir que dois nomes são a mesma pessoa.");
+        checkSimilaridade.setToolTipText("Sugere pares como \"Lucas Pereira\" e \"Lucas Pereia\".");
+        checkTodasAbas.setToolTipText("Compara todas as abas de cada planilha XLSX. As abas são pareadas "
+                + "pelo nome e, quando necessário, pela ordem.");
+        checkTodasAbas.addActionListener(evento -> atualizarSeletoresAbas());
+
+        tipoArquivo1.addActionListener(evento -> atualizarSeletorAba1());
+        tipoArquivo2.addActionListener(evento -> atualizarSeletorAba2());
+        campoArquivo1.addActionListener(evento -> atualizarSeletorAba1());
+        campoArquivo2.addActionListener(evento -> atualizarSeletorAba2());
+        campoArquivo1.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent evento) {
+                atualizarSeletorAba1();
+            }
+        });
+        campoArquivo2.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent evento) {
+                atualizarSeletorAba2();
+            }
+        });
+    }
+
+    private JPanel criarPainelSuperior() {
+        JPanel painel = new JPanel(new BorderLayout(0, 8));
+        painel.add(criarFormulario(), BorderLayout.CENTER);
+        JPanel sul = new JPanel(new BorderLayout(0, 4));
+        sul.add(criarLinhaBotoes(), BorderLayout.NORTH);
+        sul.add(criarPainelCongelado(), BorderLayout.SOUTH);
+        painel.add(sul, BorderLayout.SOUTH);
+        return painel;
+    }
+
+    private JPanel criarPainelCongelado() {
+        painelCongelado.setOpaque(false);
+        painelCongelado.setVisible(false);
+        rotuloCongelado.setForeground(TEXTO_SUAVE);
+        painelCongelado.add(rotuloCongelado);
+        painelCongelado.add(botaoCompararCongelado);
+        painelCongelado.add(botaoDescongelar);
+        painelCongelado.add(botaoRemoverComparacao);
+        return painelCongelado;
+    }
+
+    private JPanel criarFormulario() {
+        JPanel formulario = new JPanel(new GridBagLayout());
+        GridBagConstraints restricoes = new GridBagConstraints();
+        restricoes.insets = new Insets(4, 4, 4, 4);
+        restricoes.anchor = GridBagConstraints.WEST;
+        restricoes.fill = GridBagConstraints.HORIZONTAL;
+
+        restricoes.gridy = 0;
+        restricoes.gridx = 0;
+        restricoes.weightx = 0;
+        formulario.add(new JLabel("Arquivo 1:"), restricoes);
+        restricoes.gridx = 1;
+        restricoes.weightx = 1;
+        formulario.add(campoArquivo1, restricoes);
+        restricoes.gridx = 2;
+        restricoes.weightx = 0;
+        configurarComboTipo(tipoArquivo1);
+        formulario.add(tipoArquivo1, restricoes);
+        restricoes.gridx = 3;
+        formulario.add(seletorAba1, restricoes);
+        restricoes.gridx = 4;
+        JButton procurar1 = new JButton("Procurar...");
+        procurar1.addActionListener(evento -> escolherArquivo1());
+        formulario.add(procurar1, restricoes);
+
+        restricoes.gridy = 1;
+        restricoes.gridx = 0;
+        restricoes.weightx = 0;
+        formulario.add(new JLabel("Arquivo 2:"), restricoes);
+        restricoes.gridx = 1;
+        restricoes.weightx = 1;
+        formulario.add(campoArquivo2, restricoes);
+        restricoes.gridx = 2;
+        restricoes.weightx = 0;
+        configurarComboTipo(tipoArquivo2);
+        formulario.add(tipoArquivo2, restricoes);
+        restricoes.gridx = 3;
+        formulario.add(seletorAba2, restricoes);
+        restricoes.gridx = 4;
+        JButton procurar2 = new JButton("Procurar...");
+        procurar2.addActionListener(evento -> escolherArquivo2());
+        formulario.add(procurar2, restricoes);
+
+        restricoes.gridy = 2;
+        restricoes.gridx = 0;
+        restricoes.gridwidth = 5;
+        restricoes.weightx = 1;
+        formulario.add(criarLinhaAbas(), restricoes);
+
+        restricoes.gridy = 3;
+        restricoes.gridx = 0;
+        restricoes.gridwidth = 5;
+        restricoes.weightx = 1;
+        formulario.add(criarPainelAdicionais(), restricoes);
+
+        restricoes.gridy = 4;
+        restricoes.gridx = 0;
+        restricoes.gridwidth = 5;
+        restricoes.weightx = 1;
+        formulario.add(criarPainelOpcoes(), restricoes);
+        restricoes.gridwidth = 1;
+
+        return formulario;
+    }
+
+    private JPanel criarLinhaAbas() {
+        JPanel linha = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        JLabel dica = new JLabel("As abas são carregadas ao escolher a planilha; use < e > para navegar.");
+        dica.setForeground(TEXTO_SUAVE);
+        dica.setFont(dica.getFont().deriveFont(11f));
+        linha.add(checkTodasAbas);
+        linha.add(dica);
+        return linha;
+    }
+
+    private JPanel criarPainelAdicionais() {
+        painelAdicionais.setOpaque(false);
+        painelAdicionais.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(BORDA), "Arquivos adicionais (comparados com o Arquivo 1)"));
+
+        listaAdicionais.setVisibleRowCount(2);
+        listaAdicionais.setFixedCellHeight(20);
+        listaAdicionais.setToolTipText("Selecione um arquivo adicional e clique em Remover para retirá-lo.");
+        JScrollPane rolagem = new JScrollPane(listaAdicionais);
+        rolagem.setPreferredSize(new Dimension(700, 54));
+        painelAdicionais.add(rolagem, BorderLayout.CENTER);
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        botoes.add(botaoRemoverAdicional);
+        painelAdicionais.add(botoes, BorderLayout.EAST);
+
+        painelAdicionais.setVisible(false);
+        return painelAdicionais;
+    }
+
+    private static void configurarComboTipo(JComboBox<String> combo) {
+        combo.setPreferredSize(new Dimension(115, combo.getPreferredSize().height));
+        combo.setToolTipText("Tipo do arquivo. Em Automático, o tipo é identificado pela extensão.");
+    }
+
+    private JPanel criarPainelOpcoes() {
+        painelOpcoes = new JPanel();
+        painelOpcoes.setLayout(new BoxLayout(painelOpcoes, BoxLayout.Y_AXIS));
+        painelOpcoes.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(BORDA), "Opções avançadas"));
+
+        JPanel linhaColunas = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        campoColuna1.setColumns(10);
+        campoColuna2.setColumns(10);
+        spinnerLimiar.setEditor(new JSpinner.NumberEditor(spinnerLimiar, "0.00"));
+        linhaColunas.add(new JLabel("Coluna 1:"));
+        linhaColunas.add(campoColuna1);
+        linhaColunas.add(new JLabel("Coluna 2:"));
+        linhaColunas.add(campoColuna2);
+        linhaColunas.add(new JLabel("Limiar:"));
+        linhaColunas.add(spinnerLimiar);
+        spinnerLimiarExames.setToolTipText(
+                "Semelhança mínima (%) para considerar dois exames como o mesmo procedimento "
+                        + "na aba Conferência de exames. Padrão: 80%.");
+        linhaColunas.add(new JLabel("Semelhança de exames (%):"));
+        linhaColunas.add(spinnerLimiarExames);
+
+        JPanel linhaFormato = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        comboDelimitador.setToolTipText("Delimitador dos arquivos CSV. O padrão é detectar automaticamente.");
+        comboCodificacao.setToolTipText("Codificação dos arquivos CSV. O padrão é detectar automaticamente.");
+        linhaFormato.add(new JLabel("Delimitador (CSV):"));
+        linhaFormato.add(comboDelimitador);
+        linhaFormato.add(new JLabel("Codificação (CSV):"));
+        linhaFormato.add(comboCodificacao);
+        linhaFormato.add(Box.createHorizontalStrut(8));
+        linhaFormato.add(checkSimilaridade);
+
+        JPanel linhaCabecalho = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        linhaCabecalho.add(checkSemCabecalho1);
+        linhaCabecalho.add(checkSemCabecalho2);
+        linhaCabecalho.add(botaoPadroes);
+        JLabel dica = new JLabel("Deixe as colunas em branco para detecção automática.");
+        dica.setForeground(TEXTO_SUAVE);
+        dica.setFont(dica.getFont().deriveFont(11f));
+        linhaCabecalho.add(Box.createHorizontalStrut(6));
+        linhaCabecalho.add(dica);
+
+        painelOpcoes.add(linhaColunas);
+        painelOpcoes.add(linhaFormato);
+        painelOpcoes.add(linhaCabecalho);
+        painelOpcoes.setVisible(false);
+        return painelOpcoes;
+    }
+
+    private JPanel criarLinhaBotoes() {
+        JPanel linha = new JPanel(new BorderLayout());
+        JPanel esquerda = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        esquerda.add(botaoAdicionar);
+        esquerda.add(Box.createHorizontalStrut(8));
+        esquerda.add(botaoCongelar);
+        esquerda.add(Box.createHorizontalStrut(8));
+        esquerda.add(botaoOpcoesAvancadas);
+        JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        direita.add(botaoExportar);
+        direita.add(botaoComparar);
+        botaoComparar.setFont(botaoComparar.getFont().deriveFont(Font.BOLD));
+        linha.add(esquerda, BorderLayout.WEST);
+        linha.add(direita, BorderLayout.EAST);
+        return linha;
+    }
+
+    private JPanel criarPainelResultado() {
+        JPanel painel = new JPanel(new BorderLayout(0, 10));
+        painel.add(criarCabecalhoResultado(), BorderLayout.NORTH);
+        abas.addTab("Resultado", criarPainelInstrucoes());
+        painel.add(abas, BorderLayout.CENTER);
+        return painel;
+    }
+
+    private JPanel criarCabecalhoResultado() {
+        JPanel cabecalho = new JPanel();
+        cabecalho.setLayout(new BoxLayout(cabecalho, BoxLayout.Y_AXIS));
+
+        painelSeletorAba.setOpaque(false);
+        painelSeletorAba.setAlignmentX(Component.LEFT_ALIGNMENT);
+        painelSeletorAba.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        painelSeletorAba.add(new JLabel("Comparação:"));
+        comboAbasResultado.setPreferredSize(new Dimension(360, comboAbasResultado.getPreferredSize().height));
+        comboAbasResultado.setToolTipText("Escolha a aba cujo resultado será exibido.");
+        comboAbasResultado.addActionListener(evento -> {
+            if (atualizandoSeletor || comparacaoAtual == null) {
+                return;
+            }
+            int indice = comboAbasResultado.getSelectedIndex();
+            if (indice >= 0 && indice < comparacaoAtual.resultados().size()) {
+                exibirResultado(comparacaoAtual.resultados().get(indice));
+            }
+        });
+        painelSeletorAba.add(comboAbasResultado);
+
+        botaoAbaAnterior.setMargin(new Insets(0, 6, 0, 6));
+        botaoAbaAnterior.setFocusable(false);
+        botaoAbaAnterior.setToolTipText("Comparação anterior");
+        botaoAbaAnterior.setEnabled(false);
+        botaoAbaAnterior.addActionListener(evento -> navegarResultado(-1));
+        painelSeletorAba.add(botaoAbaAnterior);
+
+        botaoAbaProximo.setMargin(new Insets(0, 6, 0, 6));
+        botaoAbaProximo.setFocusable(false);
+        botaoAbaProximo.setToolTipText("Próxima comparação");
+        botaoAbaProximo.setEnabled(false);
+        botaoAbaProximo.addActionListener(evento -> navegarResultado(1));
+        painelSeletorAba.add(botaoAbaProximo);
+
+        painelSeletorAba.setVisible(false);
+        cabecalho.add(painelSeletorAba);
+        cabecalho.add(Box.createVerticalStrut(8));
+
+        JPanel cartoes = new JPanel(new GridLayout(1, 8, 8, 0));
+        cartoes.setOpaque(false);
+        String[] titulos = {
+                "Iguais", "Grafia diferente", "Dados diferentes", "Só no arq. 1",
+                "Só no arq. 2", "Semelhantes", "Duplic. 1", "Duplic. 2"
+        };
+        for (int i = 0; i < valoresResumo.length; i++) {
+            valoresResumo[i] = new JLabel("—");
+            cartoes.add(criarCartao(titulos[i], valoresResumo[i]));
+        }
+        cartoes.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cartoes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
+        cabecalho.add(Box.createVerticalStrut(10));
+        cabecalho.add(cartoes);
+
+        rotuloDetalhes.setFont(rotuloDetalhes.getFont().deriveFont(11f));
+        rotuloDetalhes.setForeground(TEXTO_SUAVE);
+        rotuloDetalhes.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cabecalho.add(Box.createVerticalStrut(6));
+        cabecalho.add(rotuloDetalhes);
+
+        progresso.setIndeterminate(true);
+        progresso.setVisible(false);
+        progresso.setAlignmentX(Component.LEFT_ALIGNMENT);
+        progresso.setMaximumSize(new Dimension(Integer.MAX_VALUE, 4));
+        cabecalho.add(Box.createVerticalStrut(6));
+        cabecalho.add(progresso);
+
+        return cabecalho;
+    }
+
+    private JPanel criarCartao(String titulo, JLabel valor) {
+        JPanel cartao = new JPanel(new BorderLayout(0, 2));
+        cartao.setBackground(Color.WHITE);
+        cartao.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDA),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        valor.setFont(valor.getFont().deriveFont(Font.BOLD, 20f));
+        valor.setHorizontalAlignment(SwingConstants.LEFT);
+        JLabel rotulo = new JLabel(titulo);
+        rotulo.setFont(rotulo.getFont().deriveFont(11f));
+        rotulo.setForeground(TEXTO_SUAVE);
+        cartao.add(valor, BorderLayout.NORTH);
+        cartao.add(rotulo, BorderLayout.SOUTH);
+        return cartao;
+    }
+
+    private JPanel criarPainelInstrucoes() {
+        JPanel painel = new JPanel(new GridBagLayout());
+        JPanel texto = new JPanel();
+        texto.setLayout(new BoxLayout(texto, BoxLayout.Y_AXIS));
+
+        JLabel titulo = new JLabel("Compare os dados contidos em dois arquivos");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 16f));
+        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        texto.add(titulo);
+        texto.add(Box.createVerticalStrut(12));
+
+        String[] passos = {
+                "1. Escolha dois arquivos CSV, duas planilhas XLSX ou um de cada tipo.",
+                "2. Confira o tipo indicado ao lado de cada campo ou deixe em Automático.",
+                "3. Ajuste as opções somente se a detecção automática não for suficiente.",
+                "4. Clique em Comparar.",
+                "5. Analise os resultados obtidos."
+        };
+        for (String passo : passos) {
+            JLabel linha = new JLabel(passo);
+            linha.setForeground(TEXTO_SUAVE);
+            linha.setAlignmentX(Component.LEFT_ALIGNMENT);
+            texto.add(linha);
+            texto.add(Box.createVerticalStrut(4));
+        }
+
+        painel.add(texto);
+        return painel;
+    }
+
+    private JPanel criarBarraStatus() {
+        JPanel barra = new JPanel(new BorderLayout());
+        barra.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, BORDA),
+                BorderFactory.createEmptyBorder(6, 2, 0, 2)));
+        rotuloStatus.setFont(rotuloStatus.getFont().deriveFont(11f));
+        rotuloStatus.setForeground(TEXTO_SUAVE);
+        barra.add(rotuloStatus, BorderLayout.WEST);
+
+        JLabel versao = new JLabel("v1.3 • Java " + System.getProperty("java.version"));
+        versao.setFont(versao.getFont().deriveFont(10f));
+        versao.setForeground(TEXTO_SUAVE);
+        barra.add(versao, BorderLayout.EAST);
+        return barra;
+    }
+
+    private JMenuBar criarMenu() {
+        JMenuBar barra = new JMenuBar();
+
+        JMenu menuArquivo = new JMenu("Arquivo");
+        menuArquivo.setMnemonic(KeyEvent.VK_A);
+
+        JMenuItem itemArquivo1 = new JMenuItem("Escolher arquivo 1...");
+        itemArquivo1.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, InputEvent.CTRL_DOWN_MASK));
+        itemArquivo1.addActionListener(evento -> escolherArquivo1());
+
+        JMenuItem itemArquivo2 = new JMenuItem("Escolher arquivo 2...");
+        itemArquivo2.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O,
+                InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
+        itemArquivo2.addActionListener(evento -> escolherArquivo2());
+
+        JMenuItem itemAdicionar = new JMenuItem("Adicionar arquivos...");
+        itemAdicionar.addActionListener(evento -> adicionarArquivos());
+
+        menuExportar = new JMenuItem("Exportar relatório...");
+        menuExportar.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, InputEvent.CTRL_DOWN_MASK));
+        menuExportar.setEnabled(false);
+        menuExportar.addActionListener(evento -> exportarRelatorio());
+
+        JMenuItem itemSair = new JMenuItem("Sair");
+        itemSair.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK));
+        itemSair.addActionListener(evento -> solicitarSaida());
+
+        menuArquivo.add(itemArquivo1);
+        menuArquivo.add(itemArquivo2);
+        menuArquivo.add(itemAdicionar);
+        menuArquivo.addSeparator();
+        menuArquivo.add(menuExportar);
+        menuArquivo.addSeparator();
+        menuArquivo.add(itemSair);
+
+        JMenu menuAjuda = new JMenu("Ajuda");
+        menuAjuda.setMnemonic(KeyEvent.VK_J);
+        JMenuItem itemComoFunciona = new JMenuItem("Como funciona");
+        itemComoFunciona.addActionListener(evento -> mostrarComoFunciona());
+        JMenuItem itemSobre = new JMenuItem("Sobre");
+        itemSobre.addActionListener(evento -> mostrarSobre());
+        menuAjuda.add(itemComoFunciona);
+        menuAjuda.add(itemSobre);
+
+        JMenu menuFerramentas = new JMenu("Ferramentas");
+        JMenuItem itemConverterPdf = new JMenuItem("Converter PDF em XLSX...");
+        itemConverterPdf.addActionListener(evento ->
+                new DialogoConversaoPdf(this).setVisible(true));
+        menuFerramentas.add(itemConverterPdf);
+
+        barra.add(menuArquivo);
+        barra.add(menuFerramentas);
+        barra.add(menuAjuda);
+        return barra;
+    }
+
+    private void escolherArquivo1() {
+        Path escolhido = escolherArquivo("Selecionar o arquivo 1");
+        if (escolhido != null) {
+            campoArquivo1.setText(escolhido.toString());
+            ajustarTipoPelaExtensao(tipoArquivo1, escolhido);
+            atualizarSeletorAba1();
+        }
+    }
+
+    private void adicionarArquivos() {
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle("Adicionar arquivos para verificar");
+        seletor.setMultiSelectionEnabled(true);
+        seletor.setFileFilter(new FileNameExtensionFilter(
+                "Arquivos CSV e Excel (*.csv, *.xlsx, *.xls)", "csv", "xlsx", "xls"));
+        if (ultimoDiretorio != null) {
+            seletor.setCurrentDirectory(ultimoDiretorio.toFile());
+        }
+        if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File[] escolhidos = seletor.getSelectedFiles();
+        if (escolhidos == null || escolhidos.length == 0) {
+            escolhidos = seletor.getSelectedFile() == null
+                    ? new File[0]
+                    : new File[]{seletor.getSelectedFile()};
+        }
+        if (escolhidos.length > 0 && escolhidos[0].getParentFile() != null) {
+            ultimoDiretorio = escolhidos[0].getParentFile().toPath();
+        }
+
+        int adicionados = 0;
+        List<String> recusados = new ArrayList<>();
+        for (File escolhido : escolhidos) {
+            Path caminho = escolhido.toPath().toAbsolutePath().normalize();
+            if (TipoArquivo.detectar(caminho).isEmpty()) {
+                recusados.add(escolhido.getName() + " (extensão não reconhecida)");
+                continue;
+            }
+            if (mesmoArquivoDoCampo(caminho, campoArquivo1)
+                    || mesmoArquivoDoCampo(caminho, campoArquivo2)
+                    || modeloAdicionais.contains(caminho.toString())) {
+                recusados.add(escolhido.getName() + " (já está na lista)");
+                continue;
+            }
+            modeloAdicionais.addElement(caminho.toString());
+            adicionados++;
+        }
+
+        if (adicionados > 0) {
+            atualizarPainelAdicionais();
+            rotuloStatus.setText(adicionados + " arquivo(s) adicional(is). "
+                    + "Eles serão comparados com o Arquivo 1.");
+        }
+        if (!recusados.isEmpty()) {
+            aviso("Alguns arquivos não foram adicionados:\n\n" + String.join("\n", recusados));
+        }
+    }
+
+    private void removerAdicionalSelecionado() {
+        int indice = listaAdicionais.getSelectedIndex();
+        if (indice < 0) {
+            return;
+        }
+        modeloAdicionais.remove(indice);
+        atualizarPainelAdicionais();
+        rotuloStatus.setText(modeloAdicionais.isEmpty()
+                ? "Nenhum arquivo adicional. Somente o Arquivo 1 e o Arquivo 2 serão comparados."
+                : modeloAdicionais.size() + " arquivo(s) adicional(is) serão comparados com o Arquivo 1.");
+    }
+
+    private void atualizarPainelAdicionais() {
+        painelAdicionais.setVisible(!modeloAdicionais.isEmpty());
+        botaoRemoverAdicional.setEnabled(listaAdicionais.getSelectedIndex() >= 0);
+        if (painelAdicionais.getParent() != null) {
+            painelAdicionais.getParent().revalidate();
+            painelAdicionais.getParent().repaint();
+        }
+    }
+
+    private static boolean mesmoArquivoDoCampo(Path caminho, JTextField campo) {
+        Path outro = caminhoSemValidar(campo.getText());
+        return outro != null && caminho.equals(outro.toAbsolutePath().normalize());
+    }
+
+    private void escolherArquivo2() {
+        Path escolhido = escolherArquivo("Selecionar o arquivo 2");
+        if (escolhido != null) {
+            campoArquivo2.setText(escolhido.toString());
+            ajustarTipoPelaExtensao(tipoArquivo2, escolhido);
+            atualizarSeletorAba2();
+        }
+    }
+
+    private Path escolherArquivo(String titulo) {
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle(titulo);
+        seletor.setFileFilter(new FileNameExtensionFilter(
+                "Arquivos CSV e Excel (*.csv, *.xlsx, *.xls)", "csv", "xlsx", "xls"));
+        if (ultimoDiretorio != null) {
+            seletor.setCurrentDirectory(ultimoDiretorio.toFile());
+        }
+        if (seletor.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File arquivo = seletor.getSelectedFile();
+            ultimoDiretorio = arquivo.getParentFile() == null
+                    ? ultimoDiretorio
+                    : arquivo.getParentFile().toPath();
+            return arquivo.toPath();
+        }
+        return null;
+    }
+
+    private static void ajustarTipoPelaExtensao(JComboBox<String> combo, Path arquivo) {
+        TipoArquivo.detectar(arquivo).ifPresent(tipo ->
+                combo.setSelectedIndex(tipo == TipoArquivo.CSV ? 1 : 2));
+    }
+
+    private static void preencherArquivoInicial(JTextField campo, JComboBox<String> tipo, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
+        campo.setText(valor);
+        try {
+            ajustarTipoPelaExtensao(tipo, Path.of(valor));
+        } catch (InvalidPathException ignored) {
+            // O caminho será validado quando o usuário clicar em Comparar.
+        }
+    }
+
+    private void atualizarSeletorAba1() {
+        atualizarSeletorAba(seletorAba1, campoArquivo1, tipoArquivo1);
+    }
+
+    private void atualizarSeletorAba2() {
+        atualizarSeletorAba(seletorAba2, campoArquivo2, tipoArquivo2);
+    }
+
+    private void atualizarSeletorAba(SeletorAba seletor, JTextField campo, JComboBox<String> tipo) {
+        Path arquivo = caminhoSemValidar(campo.getText());
+        TipoArquivo tipoArquivo = tipoSelecionado(tipo, arquivo);
+        seletor.atualizar(arquivo, tipoArquivo, !checkTodasAbas.isSelected());
+    }
+
+    private void atualizarSeletoresAbas() {
+        atualizarSeletorAba1();
+        atualizarSeletorAba2();
+    }
+
+    private void restaurarPadroes() {
+        campoColuna1.setText("");
+        campoColuna2.setText("");
+        spinnerLimiar.setValue(0.88);
+        spinnerLimiarExames.setValue(80);
+        comboDelimitador.setSelectedIndex(0);
+        comboCodificacao.setSelectedIndex(0);
+        checkSimilaridade.setSelected(true);
+        checkSemCabecalho1.setSelected(false);
+        checkSemCabecalho2.setSelected(false);
+        rotuloStatus.setText("Opções avançadas restauradas para o padrão.");
+    }
+
+    private static Path caminhoSemValidar(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        try {
+            return Path.of(texto.strip());
+        } catch (InvalidPathException e) {
+            return null;
+        }
+    }
+
+    private void comparar() {
+        Path arquivo1 = caminhoDoCampo(campoArquivo1, "Selecione o arquivo 1.");
+        if (arquivo1 == null) {
+            return;
+        }
+        Path arquivo2 = caminhoDoCampo(campoArquivo2, "Selecione o arquivo 2.");
+        if (arquivo2 == null) {
+            return;
+        }
+        if (arquivo1.equals(arquivo2)) {
+            aviso("Os dois arquivos selecionados são iguais.");
+            return;
+        }
+
+        TipoArquivo tipo1 = tipoSelecionado(tipoArquivo1, arquivo1);
+        if (tipo1 == null) {
+            aviso("Não foi possível identificar o tipo do arquivo 1. Selecione CSV ou XLSX.");
+            tipoArquivo1.requestFocusInWindow();
+            return;
+        }
+        TipoArquivo tipo2 = tipoSelecionado(tipoArquivo2, arquivo2);
+        if (tipo2 == null) {
+            aviso("Não foi possível identificar o tipo do arquivo 2. Selecione CSV ou XLSX.");
+            tipoArquivo2.requestFocusInWindow();
+            return;
+        }
+
+        List<Path> adicionais = lerArquivosAdicionais();
+        if (adicionais == null) {
+            return;
+        }
+
+        ParametrosComparacao base = criarParametros(
+                arquivo1, tipo1, vazioParaNulo(campoColuna1.getText()),
+                seletorAba1.abaSelecionada(), checkSemCabecalho1.isSelected(),
+                arquivo2, tipo2, vazioParaNulo(campoColuna2.getText()),
+                seletorAba2.abaSelecionada(), checkSemCabecalho2.isSelected());
+
+        if (adicionais.isEmpty()) {
+            iniciarComparacao(List.of(base), List.of(), false);
+            return;
+        }
+
+        List<ParametrosComparacao> pares = new ArrayList<>();
+        List<String> prefixos = new ArrayList<>();
+        pares.add(base);
+        prefixos.add("1 x 2");
+
+        for (int i = 0; i < adicionais.size(); i++) {
+            Path adicional = adicionais.get(i);
+            TipoArquivo tipoAdicional = TipoArquivo.detectar(adicional).orElse(null);
+            if (tipoAdicional == null) {
+                aviso("Não foi possível identificar o tipo do arquivo adicional:\n" + adicional);
+                return;
+            }
+            pares.add(criarParametros(
+                    arquivo1, tipo1, vazioParaNulo(campoColuna1.getText()),
+                    seletorAba1.abaSelecionada(), checkSemCabecalho1.isSelected(),
+                    adicional, tipoAdicional, null, null, false));
+            prefixos.add("1 x " + (i + 3));
+        }
+
+        iniciarComparacao(pares, prefixos, true);
+    }
+
+    /** Congela a união dos registros comparados para servir de base aos próximos arquivos. */
+    private void congelarResultado() {
+        if (comparacaoAtual == null) {
+            aviso("Faça uma comparação antes de congelar o resultado.");
+            return;
+        }
+        baseCongelada = ComparacaoAcumulada.consolidar(comparacaoAtual);
+        resultadosCongelados = new ArrayList<>(comparacaoAtual.resultados());
+        avisosCongelados = new ArrayList<>(comparacaoAtual.avisos());
+        exibindoCongelado = true;
+        rotulosCongelados = new ArrayList<>();
+        for (ResultadoComparacao resultado : resultadosCongelados) {
+            rotulosCongelados.add("Congelado — " + rotuloOrigem(resultado.origem1())
+                    + " x " + rotuloOrigem(resultado.origem2()));
+        }
+        atualizarPainelCongelado();
+        rotuloStatus.setText("Resultado congelado: " + baseCongelada.totalRegistros()
+                + " registro(s). Use \"Comparar novo arquivo...\" para conferir outro arquivo.");
+    }
+
+    private void descongelar() {
+        baseCongelada = null;
+        resultadosCongelados = new ArrayList<>();
+        rotulosCongelados = new ArrayList<>();
+        avisosCongelados = new ArrayList<>();
+        exibindoCongelado = false;
+        atualizarPainelCongelado();
+        rotuloStatus.setText("Resultado congelado removido.");
+    }
+
+    private void atualizarPainelCongelado() {
+        boolean ativo = baseCongelada != null;
+        painelCongelado.setVisible(ativo);
+        if (ativo) {
+            rotuloCongelado.setText("Resultado congelado: " + baseCongelada.totalRegistros()
+                    + " registro(s)");
+            botaoCompararCongelado.setEnabled(true);
+            botaoDescongelar.setEnabled(true);
+        } else {
+            botaoCompararCongelado.setEnabled(false);
+            botaoDescongelar.setEnabled(false);
+        }
+        botaoRemoverComparacao.setEnabled(ativo && exibindoCongelado
+                && comparacaoAtual != null && !comparacaoAtual.resultados().isEmpty());
+        if (painelCongelado.getParent() != null) {
+            painelCongelado.getParent().revalidate();
+            painelCongelado.getParent().repaint();
+        }
+    }
+
+    private void removerComparacaoAtual() {
+        if (!exibindoCongelado || comparacaoAtual == null) {
+            return;
+        }
+        int total = comparacaoAtual.resultados().size();
+        if (total == 0) {
+            return;
+        }
+        int indice = comboAbasResultado.getSelectedIndex();
+        if (indice < 0 || indice >= total) {
+            indice = 0;
+        }
+        String descricao = comparacaoAtual.rotulo(indice);
+        String mensagem = total == 1
+                ? "Remover a única comparação exibida?\n\n" + descricao
+                + "\n\nO resultado congelado também será descartado."
+                : "Remover a comparação selecionada?\n\n" + descricao
+                + "\n\nA base congelada não será alterada.";
+        int resposta = JOptionPane.showConfirmDialog(this, mensagem, "Remover comparação",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (resposta != JOptionPane.YES_OPTION) {
+            return;
+        }
+        removerComparacao(indice);
+    }
+
+    private void removerComparacao(int indice) {
+        if (!exibindoCongelado || comparacaoAtual == null) {
+            return;
+        }
+        int total = comparacaoAtual.resultados().size();
+        if (indice < 0 || indice >= total) {
+            return;
+        }
+
+        List<ResultadoComparacao> resultados = new ArrayList<>();
+        List<String> rotulos = new ArrayList<>();
+        for (int i = 0; i < total; i++) {
+            if (i == indice) {
+                continue;
+            }
+            resultados.add(comparacaoAtual.resultados().get(i));
+            rotulos.add(comparacaoAtual.rotulo(i));
+        }
+
+        if (resultados.isEmpty()) {
+            descongelar();
+            limparResultado();
+            rotuloStatus.setText("Comparação removida. Nenhuma comparação restante.");
+            return;
+        }
+
+        resultadosCongelados = new ArrayList<>(resultados);
+        rotulosCongelados = new ArrayList<>(rotulos);
+        ComparacaoMultipla nova = new ComparacaoMultipla(resultados,
+                comparacaoAtual.avisos(), rotulos);
+        mostrarComparacao(nova);
+        if (comboAbasResultado.getItemCount() > 0) {
+            comboAbasResultado.setSelectedIndex(
+                    Math.min(indice, comboAbasResultado.getItemCount() - 1));
+        }
+        atualizarPainelCongelado();
+        rotuloStatus.setText("Comparação removida. " + resultados.size() + " restante(s).");
+    }
+
+    private void compararNovoComCongelado() {
+        if (baseCongelada == null) {
+            aviso("Congele um resultado antes de comparar um novo arquivo.");
+            return;
+        }
+
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle("Comparar novo arquivo com o resultado anterior");
+        if (ultimoDiretorio != null) {
+            seletor.setCurrentDirectory(ultimoDiretorio.toFile());
+        }
+        FileNameExtensionFilter arquivos = new FileNameExtensionFilter(
+                "Arquivos CSV/XLSX (*.csv, *.xlsx, *.xls)", "csv", "xlsx", "xls");
+        seletor.addChoosableFileFilter(arquivos);
+        seletor.setFileFilter(arquivos);
+
+        if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        Path novo = seletor.getSelectedFile().toPath();
+        TipoArquivo tipo = TipoArquivo.detectar(novo).orElse(null);
+        if (tipo == null) {
+            aviso("Não foi possível identificar o tipo do arquivo:\n" + novo);
+            return;
+        }
+        ultimoDiretorio = novo.toAbsolutePath().getParent();
+        iniciarComparacaoCongelada(novo, tipo);
+    }
+
+    private void iniciarComparacaoCongelada(Path novo, TipoArquivo tipo) {
+        if (baseCongelada == null) {
+            return;
+        }
+        final FonteNomes base = baseCongelada;
+        final List<ResultadoComparacao> resultadosBase = new ArrayList<>(resultadosCongelados);
+        final List<String> rotulosBase = new ArrayList<>(rotulosCongelados);
+        final List<String> avisosBase = new ArrayList<>(avisosCongelados);
+
+        limparResultado();
+        botaoComparar.setEnabled(false);
+        botaoCompararCongelado.setEnabled(false);
+        botaoDescongelar.setEnabled(false);
+        botaoExportar.setEnabled(false);
+        if (menuExportar != null) {
+            menuExportar.setEnabled(false);
+        }
+        rotuloDetalhes.setText("Comparando o novo arquivo com o resultado anterior...");
+        rotuloStatus.setText("Processando...");
+        progresso.setVisible(true);
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        trabalhoAtual = new SwingWorker<>() {
+            @Override
+            protected ComparacaoMultipla doInBackground() {
+                FonteNomes fonte = lerFonte(novo, tipo);
+                ResultadoComparacao resultado = new ComparadorNomes(
+                        ((Number) spinnerLimiar.getValue()).doubleValue(),
+                        checkSimilaridade.isSelected()).comparar(base, fonte);
+
+                List<ResultadoComparacao> resultados = new ArrayList<>(resultadosBase);
+                List<String> rotulos = new ArrayList<>(rotulosBase);
+                resultados.add(resultado);
+                rotulos.add("Resultado anterior x " + novo.getFileName());
+                return new ComparacaoMultipla(resultados, avisosBase, rotulos);
+            }
+
+            @Override
+            protected void done() {
+                setCursor(Cursor.getDefaultCursor());
+                progresso.setVisible(false);
+                botaoComparar.setEnabled(true);
+                try {
+                    ComparacaoMultipla comparacao = get();
+                    exibindoCongelado = true;
+                    mostrarComparacao(comparacao);
+                    if (comboAbasResultado.getItemCount() > 0) {
+                        comboAbasResultado.setSelectedIndex(
+                                comboAbasResultado.getItemCount() - 1);
+                    }
+                    resultadosCongelados = new ArrayList<>(comparacao.resultados());
+                    rotulosCongelados = new ArrayList<>();
+                    for (int i = 0; i < comparacao.resultados().size(); i++) {
+                        rotulosCongelados.add(comparacao.rotulo(i));
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    falhar("A comparação foi interrompida.");
+                } catch (ExecutionException e) {
+                    Throwable causa = e.getCause() == null ? e : e.getCause();
+                    String mensagem = causa instanceof LeituraException
+                            || causa instanceof IllegalArgumentException
+                            ? causa.getMessage()
+                            : "Falha inesperada ao comparar: "
+                            + (causa.getMessage() == null
+                            ? causa.getClass().getSimpleName()
+                            : causa.getMessage());
+                    falhar(mensagem);
+                } finally {
+                    trabalhoAtual = null;
+                    atualizarPainelCongelado();
+                }
+            }
+        };
+        trabalhoAtual.execute();
+    }
+
+    /** Lê o novo arquivo (primeira aba, quando XLSX) e detecta as colunas automaticamente. */
+    private FonteNomes lerFonte(Path arquivo, TipoArquivo tipo) {
+        if (tipo == TipoArquivo.CSV) {
+            return DetectorColuna.detectar(
+                    LeitorCsv.ler(arquivo, delimitadorSelecionado(), codificacaoSelecionada()),
+                    null, false, arquivo, tipo);
+        }
+        return DetectorColuna.detectar(LeitorXlsx.ler(arquivo, null),
+                null, false, arquivo, tipo);
+    }
+
+    private static String rotuloOrigem(FonteNomes fonte) {
+        String nome = fonte.arquivo().getFileName().toString();
+        if ("resultado-anterior.csv".equals(nome)) {
+            return "Resultado anterior";
+        }
+        if (fonte.aba() == null || fonte.aba().isBlank()) {
+            return nome;
+        }
+        return nome + " [" + fonte.aba() + "]";
+    }
+
+    private List<Path> lerArquivosAdicionais() {
+        List<Path> caminhos = new ArrayList<>();
+        for (int i = 0; i < modeloAdicionais.size(); i++) {
+            Path caminho = caminhoSemValidar(modeloAdicionais.get(i));
+            if (caminho == null || !Files.isRegularFile(caminho)) {
+                aviso("Arquivo adicional não encontrado:\n" + modeloAdicionais.get(i));
+                return null;
+            }
+            caminhos.add(caminho);
+        }
+        return caminhos;
+    }
+
+    private ParametrosComparacao criarParametros(Path arquivo1, TipoArquivo tipo1, String coluna1,
+                                                 String aba1, boolean semCabecalho1,
+                                                 Path arquivo2, TipoArquivo tipo2, String coluna2,
+                                                 String aba2, boolean semCabecalho2) {
+        return new ParametrosComparacao(
+                arquivo1,
+                tipo1,
+                arquivo2,
+                tipo2,
+                coluna1,
+                coluna2,
+                aba1,
+                aba2,
+                delimitadorSelecionado(),
+                codificacaoSelecionada(),
+                semCabecalho1,
+                semCabecalho2,
+                checkTodasAbas.isSelected(),
+                ((Number) spinnerLimiar.getValue()).doubleValue(),
+                checkSimilaridade.isSelected());
+    }
+
+    private Path caminhoDoCampo(JTextField campo, String mensagem) {
+        String texto = campo.getText() == null ? "" : campo.getText().strip();
+        if (texto.isEmpty()) {
+            aviso(mensagem);
+            campo.requestFocusInWindow();
+            return null;
+        }
+        Path caminho;
+        try {
+            caminho = Path.of(texto);
+        } catch (InvalidPathException e) {
+            aviso("Caminho inválido:\n" + texto);
+            campo.requestFocusInWindow();
+            return null;
+        }
+        if (!Files.isRegularFile(caminho)) {
+            aviso("Arquivo não encontrado:\n" + caminho.toAbsolutePath());
+            campo.requestFocusInWindow();
+            return null;
+        }
+        return caminho;
+    }
+
+    private static TipoArquivo tipoSelecionado(JComboBox<String> combo, Path arquivo) {
+        return switch (combo.getSelectedIndex()) {
+            case 1 -> TipoArquivo.CSV;
+            case 2 -> TipoArquivo.XLSX;
+            default -> TipoArquivo.detectar(arquivo).orElse(null);
+        };
+    }
+
+    private Character delimitadorSelecionado() {
+        return switch (comboDelimitador.getSelectedIndex()) {
+            case 1 -> ';';
+            case 2 -> ',';
+            case 3 -> '\t';
+            case 4 -> '|';
+            default -> null;
+        };
+    }
+
+    private Charset codificacaoSelecionada() {
+        return switch (comboCodificacao.getSelectedIndex()) {
+            case 1 -> StandardCharsets.UTF_8;
+            case 2 -> Charset.forName("windows-1252");
+            case 3 -> StandardCharsets.ISO_8859_1;
+            default -> null;
+        };
+    }
+
+    private void iniciarComparacao(List<ParametrosComparacao> pares, List<String> prefixos, boolean varios) {
+        limparResultado();
+        botaoComparar.setEnabled(false);
+        botaoExportar.setEnabled(false);
+        if (menuExportar != null) {
+            menuExportar.setEnabled(false);
+        }
+        rotuloDetalhes.setText("Lendo os arquivos e comparando os nomes...");
+        rotuloStatus.setText("Processando...");
+        progresso.setVisible(true);
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        trabalhoAtual = new SwingWorker<>() {
+            @Override
+            protected ComparacaoMultipla doInBackground() {
+                return varios
+                        ? ServicoComparacao.compararPares(pares, prefixos)
+                        : ServicoComparacao.comparar(pares.get(0));
+            }
+
+            @Override
+            protected void done() {
+                setCursor(Cursor.getDefaultCursor());
+                progresso.setVisible(false);
+                botaoComparar.setEnabled(true);
+                try {
+                    mostrarComparacao(get());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    falhar("A comparação foi interrompida.");
+                } catch (ExecutionException e) {
+                    Throwable causa = e.getCause() == null ? e : e.getCause();
+                    String mensagem = causa instanceof LeituraException
+                            || causa instanceof IllegalArgumentException
+                            ? causa.getMessage()
+                            : "Falha inesperada ao comparar: "
+                            + (causa.getMessage() == null ? causa.getClass().getSimpleName() : causa.getMessage());
+                    falhar(mensagem);
+                } finally {
+                    trabalhoAtual = null;
+                }
+            }
+        };
+        trabalhoAtual.execute();
+    }
+
+    private void mostrarComparacao(ComparacaoMultipla comparacao) {
+        comparacaoAtual = comparacao;
+
+        if (comparacao.unica()) {
+            painelSeletorAba.setVisible(false);
+        } else {
+            atualizandoSeletor = true;
+            comboAbasResultado.removeAllItems();
+            for (int i = 0; i < comparacao.resultados().size(); i++) {
+                ResultadoComparacao resultado = comparacao.resultados().get(i);
+                String sufixo = resultado.temDiferencas() ? "  • com diferenças" : "  • sem diferenças";
+                comboAbasResultado.addItem((i + 1) + ". " + comparacao.rotulo(i) + sufixo);
+            }
+            comboAbasResultado.setSelectedIndex(0);
+            atualizandoSeletor = false;
+            painelSeletorAba.setVisible(true);
+        }
+        botaoAbaAnterior.setEnabled(!comparacao.unica());
+        botaoAbaProximo.setEnabled(!comparacao.unica());
+
+        exibirResultado(comparacao.resultados().get(0));
+        botaoExportar.setEnabled(true);
+        botaoCongelar.setEnabled(true);
+        if (menuExportar != null) {
+            menuExportar.setEnabled(true);
+        }
+
+        String status;
+        if (comparacao.unica()) {
+            status = "Comparação concluída. Revise as abas e, se quiser, exporte o relatório.";
+        } else {
+            status = "Comparação concluída: " + comparacao.resultados().size() + " comparação(ões), "
+                    + comparacao.comparacoesComDiferencas() + " com diferenças.";
+        }
+        boolean semExames = comparacao.resultados().stream()
+                .anyMatch(resultado -> !ConferenciaExames.possuiExames(resultado.origem1())
+                        || !ConferenciaExames.possuiExames(resultado.origem2()));
+        if (semExames) {
+            status += " • Conferência de exames indisponível: um dos arquivos não possui exames.";
+        }
+        if (!comparacao.avisos().isEmpty()) {
+            status += " • " + comparacao.avisos().size() + " aviso(s)";
+            rotuloStatus.setToolTipText(String.join("\n", comparacao.avisos()));
+        } else {
+            rotuloStatus.setToolTipText(null);
+        }
+        rotuloStatus.setText(status);
+        if (baseCongelada != null) {
+            atualizarPainelCongelado();
+        }
+    }
+
+    private void navegarResultado(int delta) {
+        if (comparacaoAtual == null || comparacaoAtual.unica()) {
+            return;
+        }
+        int total = comboAbasResultado.getItemCount();
+        if (total <= 0) {
+            return;
+        }
+        int indice = Math.floorMod(comboAbasResultado.getSelectedIndex() + delta, total);
+        comboAbasResultado.setSelectedIndex(indice);
+    }
+
+    private void exibirResultado(ResultadoComparacao resultado) {
+        resultadoAtual = resultado;
+
+        valoresResumo[0].setText(String.valueOf(resultado.quantidadeIguais()));
+        valoresResumo[1].setText(String.valueOf(resultado.quantidadeIguaisComGrafiaDiferente()));
+        valoresResumo[2].setText(String.valueOf(resultado.quantidadeDadosDiferentes()));
+        valoresResumo[3].setText(String.valueOf(resultado.somente1().size()));
+        valoresResumo[4].setText(String.valueOf(resultado.somente2().size()));
+        valoresResumo[5].setText(String.valueOf(resultado.semelhantes().size()));
+        valoresResumo[6].setText(String.valueOf(resultado.duplicados1().size()));
+        valoresResumo[7].setText(String.valueOf(resultado.duplicados2().size()));
+
+        rotuloDetalhes.setText("Arquivo 1 (" + resultado.origem1().tipo().rotulo() + "): "
+                + resultado.origem1().coluna() + " • " + resultado.origem1().totalRegistros()
+                + " registro(s)   |   Arquivo 2 (" + resultado.origem2().tipo().rotulo() + "): "
+                + resultado.origem2().coluna() + " • " + resultado.origem2().totalRegistros() + " registro(s)");
+        rotuloDetalhes.setToolTipText("Aba 1: " + valorOuPadrao(resultado.origem1().local())
+                + " | Aba 2: " + valorOuPadrao(resultado.origem2().local()));
+
+        preencherAbas(resultado);
+        setTitle(TITULO + " — " + nomeArquivo(resultado.origem1())
+                + " x " + nomeArquivo(resultado.origem2()));
+    }
+
+    private static String nomeArquivo(FonteNomes fonte) {
+        String nome = fonte.arquivo().getFileName().toString();
+        return "resultado-anterior.csv".equals(nome) ? "Resultado anterior" : nome;
+    }
+
+    private static String valorOuPadrao(String valor) {
+        return valor == null || valor.isBlank() ? "não se aplica" : valor;
+    }
+
+    private void falhar(String mensagem) {
+        rotuloDetalhes.setText(" ");
+        rotuloStatus.setText("Erro na comparação.");
+        JOptionPane.showMessageDialog(this, mensagem, "Erro", JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** Limiar de semelhança de exames convertido de porcentagem para 0.0–1.0. */
+    private double limiarExames() {
+        return ((Number) spinnerLimiarExames.getValue()).doubleValue() / 100.0;
+    }
+
+    private void preencherAbas(ResultadoComparacao resultado) {
+        abas.removeAll();
+        filtrosPorPainel.clear();
+
+        List<Object[]> iguais = resultado.iguais().stream()
+                .map(igual -> new Object[]{
+                        igual.nome1(), igual.linha1(),
+                        lista(igual.exames1()), lista(igual.convenios1()),
+                        igual.nome2(), igual.linha2(),
+                        lista(igual.exames2()), lista(igual.convenios2()),
+                        situacao(igual),
+                        dataComparacao(igual.datas1(), igual.datas2())})
+                .toList();
+        abas.addTab("Iguais (" + iguais.size() + ")", criarTabela(
+                new String[]{"Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
+                        "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Situação", "Data"},
+                new Class<?>[]{String.class, Integer.class, String.class, String.class,
+                        String.class, Integer.class, String.class, String.class, String.class,
+                        String.class},
+                iguais, new int[]{200, 55, 170, 100, 200, 55, 170, 100, 120, 120}));
+
+        List<Object[]> conferencias = ConferenciaExames.gerar(resultado, limiarExames()).stream()
+                .map(conferencia -> new Object[]{
+                        conferencia.paciente(), conferencia.exame(),
+                        conferencia.feitoTexto(), conferencia.motivo(), conferencia.dataTexto()})
+                .toList();
+        abas.addTab("Conferência de exames (" + conferencias.size() + ")", criarTabela(
+                new String[]{"Nome", "Exame", "Feito", "Motivo", "Data"},
+                new Class<?>[]{String.class, String.class, String.class, String.class,
+                        String.class},
+                conferencias, new int[]{170, 250, 50, 400, 160}));
+
+        List<Object[]> somente1 = resultado.somente1().stream()
+                .map(registro -> new Object[]{registro.linha(), registro.original(),
+                        registro.exame(), registro.convenio(), Datas.ouTraco(registro.data())})
+                .toList();
+        abas.addTab("Somente no arquivo 1 (" + somente1.size() + ")", criarTabela(
+                new String[]{"Linha", "Nome", "Exame", "Convênio", "Data"},
+                new Class<?>[]{Integer.class, String.class, String.class, String.class,
+                        String.class},
+                somente1, new int[]{70, 300, 300, 120, 120}));
+
+        List<Object[]> somente2 = resultado.somente2().stream()
+                .map(registro -> new Object[]{registro.linha(), registro.original(),
+                        registro.exame(), registro.convenio(), Datas.ouTraco(registro.data())})
+                .toList();
+        abas.addTab("Somente no arquivo 2 (" + somente2.size() + ")", criarTabela(
+                new String[]{"Linha", "Nome", "Exame", "Convênio", "Data"},
+                new Class<?>[]{Integer.class, String.class, String.class, String.class,
+                        String.class},
+                somente2, new int[]{70, 300, 300, 120, 120}));
+
+        List<Object[]> semelhantes = resultado.semelhantes().stream()
+                .map(par -> new Object[]{
+                        par.nome1(), par.linha1(), lista(par.exames1()), lista(par.convenios1()),
+                        par.nome2(), par.linha2(), lista(par.exames2()), lista(par.convenios2()),
+                        formatarPercentual(par.similaridade()),
+                        dataComparacao(par.datas1(), par.datas2())})
+                .toList();
+        abas.addTab("Semelhantes (" + semelhantes.size() + ")", criarTabela(
+                new String[]{"Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
+                        "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Similaridade",
+                        "Data"},
+                new Class<?>[]{String.class, Integer.class, String.class, String.class,
+                        String.class, Integer.class, String.class, String.class, String.class,
+                        String.class},
+                semelhantes, new int[]{170, 50, 140, 80, 170, 50, 140, 80, 80, 120}));
+
+        List<Object[]> duplicados = new ArrayList<>();
+        for (Duplicado duplicado : resultado.duplicados1()) {
+            duplicados.add(new Object[]{"Arquivo 1", duplicado.nome(),
+                    duplicado.exame(), duplicado.convenio(), linhas(duplicado.linhas()),
+                    Datas.ouTraco(duplicado.datas())});
+        }
+        for (Duplicado duplicado : resultado.duplicados2()) {
+            duplicados.add(new Object[]{"Arquivo 2", duplicado.nome(),
+                    duplicado.exame(), duplicado.convenio(), linhas(duplicado.linhas()),
+                    Datas.ouTraco(duplicado.datas())});
+        }
+        abas.addTab("Duplicados (" + duplicados.size() + ")", criarTabela(
+                new String[]{"Arquivo", "Nome", "Exame", "Convênio", "Linhas", "Data"},
+                new Class<?>[]{String.class, String.class, String.class, String.class,
+                        String.class, String.class},
+                duplicados, new int[]{80, 260, 230, 90, 120, 120}));
+
+        abas.setSelectedIndex(0);
+    }
+
+    private static String lista(List<String> valores) {
+        return valores == null || valores.isEmpty() ? "—" : String.join("; ", valores);
+    }
+
+    private static String dataComparacao(List<String> datas1, List<String> datas2) {
+        String texto = Datas.comparacao(datas1, datas2);
+        return texto.isEmpty() ? "—" : texto;
+    }
+
+    private static String situacao(NomeIgual igual) {
+        if (igual.grafiaDiferente() && igual.dadosDiferentes()) {
+            return "Grafia e dados diferentes";
+        }
+        if (igual.grafiaDiferente()) {
+            return "Grafia diferente";
+        }
+        if (igual.dadosDiferentes()) {
+            return "Dados diferentes";
+        }
+        return "Idêntico";
+    }
+
+    private JPanel criarTabela(String[] colunas, Class<?>[] tipos, List<Object[]> dados, int[] larguras) {
+        JPanel painel = new JPanel(new BorderLayout());
+        if (dados.isEmpty()) {
+            JLabel vazio = new JLabel("Nenhum registro nesta categoria.");
+            vazio.setForeground(TEXTO_SUAVE);
+            JPanel centro = new JPanel(new GridBagLayout());
+            centro.add(vazio);
+            painel.add(centro, BorderLayout.CENTER);
+            return painel;
+        }
+
+        DefaultTableModel modelo = new DefaultTableModel(colunas, 0) {
+            @Override
+            public boolean isCellEditable(int linha, int coluna) {
+                return false;
+            }
+
+            @Override
+            public Class<?> getColumnClass(int coluna) {
+                return tipos[coluna];
+            }
+        };
+        for (Object[] linha : dados) {
+            modelo.addRow(linha);
+        }
+
+        JTable tabela = new JTable(modelo);
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(modelo);
+        tabela.setRowSorter(sorter);
+        tabela.setRowHeight(24);
+        tabela.setFillsViewportHeight(true);
+        tabela.setShowVerticalLines(false);
+        tabela.setGridColor(new Color(230, 235, 240));
+        tabela.setIntercellSpacing(new Dimension(0, 1));
+        tabela.getTableHeader().setReorderingAllowed(false);
+        tabela.getTableHeader().setFont(tabela.getTableHeader().getFont().deriveFont(Font.BOLD, 12f));
+        tabela.setDefaultRenderer(Object.class, new CelulaRenderer(SwingConstants.LEFT));
+        tabela.setDefaultRenderer(Integer.class, new CelulaRenderer(SwingConstants.RIGHT));
+        for (int i = 0; i < larguras.length && i < tabela.getColumnModel().getColumnCount(); i++) {
+            tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
+        }
+
+        JScrollPane rolagem = new JScrollPane(tabela);
+        rolagem.setBorder(BorderFactory.createLineBorder(BORDA));
+
+        BarraFiltro barra = criarBarraFiltro(tabela, modelo, sorter, colunas);
+        filtrosPorPainel.put(painel, barra.campo());
+        painel.add(barra.componente(), BorderLayout.NORTH);
+        painel.add(rolagem, BorderLayout.CENTER);
+        return painel;
+    }
+
+    /**
+     * Cria a barra de busca da aba: uma ou mais caixas de pesquisa, coluna,
+     * botão para adicionar, limpar e contagem de linhas visíveis.
+     */
+    private BarraFiltro criarBarraFiltro(JTable tabela, DefaultTableModel modelo,
+                                         TableRowSorter<TableModel> sorter, String[] colunas) {
+        FiltrosTabela filtros = new FiltrosTabela(tabela, modelo, sorter, colunas);
+        return new BarraFiltro(filtros, filtros.campoPrincipal());
+    }
+
+    private static String textoDe(Object valor) {
+        return valor == null ? "" : String.valueOf(valor);
+    }
+
+    /** Leva o foco ao filtro da aba de resultado atualmente selecionada. */
+    private void focarFiltroAtual() {
+        JTextField campo = filtrosPorPainel.get(abas.getSelectedComponent());
+        if (campo != null) {
+            campo.requestFocusInWindow();
+            campo.selectAll();
+        }
+    }
+
+    private record BarraFiltro(JPanel componente, JTextField campo) {
+    }
+
+    /**
+     * Faixa horizontal de filtros: os componentes ficam sempre na mesma linha e
+     * a barra de rolagem aparece quando não cabem na largura da janela.
+     */
+    private static final class FaixaFiltros extends JPanel implements Scrollable {
+
+        private FaixaFiltros() {
+            super(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visivel, int orientacao, int direcao) {
+            return 18;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visivel, int orientacao, int direcao) {
+            return Math.max(18, visivel.width - 40);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return false;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
+    /**
+     * Barra de filtros com várias caixas de pesquisa combinadas com lógica E.
+     * O botão "+" adiciona uma nova caixa ao lado das existentes.
+     */
+    private static final class FiltrosTabela extends JPanel {
+
+        private final JTable tabela;
+        private final DefaultTableModel modelo;
+        private final TableRowSorter<TableModel> sorter;
+        private final String[] colunas;
+        private final FaixaFiltros linha = new FaixaFiltros();
+        private final JButton adicionar = new JButton("+");
+        private final JLabel contagem = new JLabel();
+        private final List<Filtro> filtros = new ArrayList<>();
+        private final JScrollPane rolagem;
+
+        private FiltrosTabela(JTable tabela, DefaultTableModel modelo,
+                              TableRowSorter<TableModel> sorter, String[] colunas) {
+            super(new BorderLayout(8, 0));
+            this.tabela = tabela;
+            this.modelo = modelo;
+            this.sorter = sorter;
+            this.colunas = colunas;
+            setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+
+            adicionar.setToolTipText(
+                    "Adicionar outra caixa de pesquisa (os filtros são combinados com E).");
+            adicionar.setMargin(new Insets(2, 9, 2, 9));
+            adicionar.addActionListener(evento -> {
+                adicionarFiltro();
+                revalidate();
+                repaint();
+                aplicar();
+            });
+
+            contagem.setForeground(TEXTO_SUAVE);
+            contagem.setFont(contagem.getFont().deriveFont(11f));
+
+            JButton limpar = new JButton("Limpar");
+            limpar.setToolTipText("Limpa todas as caixas de pesquisa desta aba.");
+            limpar.addActionListener(evento -> limparTudo());
+
+            JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
+            direita.add(adicionar);
+            direita.add(limpar);
+            direita.add(contagem);
+
+            rolagem = new JScrollPane(linha,
+                    JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+                    JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+            rolagem.setBorder(null);
+            rolagem.setViewportBorder(null);
+            rolagem.getViewport().setOpaque(false);
+            rolagem.setOpaque(false);
+            rolagem.getHorizontalScrollBar().setUnitIncrement(18);
+            rolagem.setPreferredSize(new Dimension(320, 36));
+            rolagem.getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent evento) {
+                    ajustarAltura();
+                }
+            });
+            add(rolagem, BorderLayout.CENTER);
+            add(direita, BorderLayout.EAST);
+
+            adicionarFiltro();
+            aplicar();
+            SwingUtilities.invokeLater(this::ajustarAltura);
+        }
+
+        private JTextField campoPrincipal() {
+            return filtros.get(0).campo();
+        }
+
+        private void adicionarFiltro() {
+            boolean primeiro = filtros.isEmpty();
+
+            JTextField campo = new JTextField();
+            campo.setColumns(primeiro ? 18 : 11);
+            campo.setToolTipText("Digite parte do texto para filtrar. Ignora acentos e "
+                    + "maiúsculas. Esc limpa esta caixa.");
+
+            JComboBox<String> combo = new JComboBox<>();
+            combo.addItem("Todas as colunas");
+            for (String coluna : colunas) {
+                combo.addItem(coluna);
+            }
+            combo.setPreferredSize(new Dimension(primeiro ? 150 : 120,
+                    combo.getPreferredSize().height));
+            combo.setToolTipText("Coluna em que esta caixa será aplicada.");
+
+            JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+            painel.add(new JLabel(primeiro ? "Filtrar:" : "E:"));
+            painel.add(campo);
+            painel.add(combo);
+
+            Filtro filtro = new Filtro(campo, combo, painel);
+            if (!primeiro) {
+                JButton remover = new JButton("×");
+                remover.setMargin(new Insets(0, 5, 0, 5));
+                remover.setToolTipText("Remover esta caixa de pesquisa.");
+                remover.addActionListener(evento -> {
+                    filtros.remove(filtro);
+                    linha.remove(painel);
+                    revalidate();
+                    repaint();
+                    aplicar();
+                    SwingUtilities.invokeLater(FiltrosTabela.this::ajustarAltura);
+                });
+                painel.add(remover);
+            }
+
+            campo.getDocument().addDocumentListener(new DocumentListener() {
+                @Override
+                public void insertUpdate(DocumentEvent evento) {
+                    aplicar();
+                }
+
+                @Override
+                public void removeUpdate(DocumentEvent evento) {
+                    aplicar();
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent evento) {
+                    aplicar();
+                }
+            });
+            combo.addActionListener(evento -> aplicar());
+            campo.getInputMap(JComponent.WHEN_FOCUSED)
+                    .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "limparCaixa");
+            campo.getActionMap().put("limparCaixa", new AbstractAction() {
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent evento) {
+                    campo.setText("");
+                }
+            });
+
+            filtros.add(filtro);
+            linha.add(painel);
+            if (!primeiro) {
+                garantirVisibilidade(painel);
+            }
+        }
+
+        /**
+         * Desliza a faixa apenas o necessário para mostrar a nova caixa,
+         * preservando o máximo possível das caixas anteriores.
+         */
+        private void garantirVisibilidade(JPanel painel) {
+            SwingUtilities.invokeLater(() -> {
+                linha.doLayout();
+                ajustarAltura();
+                rolagem.getViewport().scrollRectToVisible(painel.getBounds());
+            });
+        }
+
+        /** Ajusta a altura da faixa para reservar espaço para a barra de rolagem só quando necessário. */
+        private void ajustarAltura() {
+            int alturaConteudo = linha.getPreferredSize().height + 4;
+            boolean precisaBarra = linha.getPreferredSize().width
+                    > rolagem.getViewport().getExtentSize().width;
+            int alturaBarra = precisaBarra
+                    ? rolagem.getHorizontalScrollBar().getPreferredSize().height
+                    : 0;
+            Dimension atual = rolagem.getPreferredSize();
+            Dimension nova = new Dimension(atual.width, alturaConteudo + alturaBarra);
+            if (!nova.equals(atual)) {
+                rolagem.setPreferredSize(nova);
+                revalidate();
+            }
+        }
+
+        private void limparTudo() {
+            while (filtros.size() > 1) {
+                Filtro filtro = filtros.remove(filtros.size() - 1);
+                linha.remove(filtro.painel());
+            }
+            for (Filtro filtro : filtros) {
+                filtro.campo().setText("");
+                filtro.combo().setSelectedIndex(0);
+            }
+            revalidate();
+            repaint();
+            aplicar();
+            SwingUtilities.invokeLater(() -> {
+                ajustarAltura();
+                rolagem.getHorizontalScrollBar().setValue(0);
+            });
+        }
+
+        private void aplicar() {
+            List<FiltroTabela.Criterio> criterios = new ArrayList<>();
+            for (Filtro filtro : filtros) {
+                String texto = filtro.campo().getText();
+                if (texto == null || texto.isBlank()) {
+                    continue;
+                }
+                criterios.add(new FiltroTabela.Criterio(
+                        filtro.combo().getSelectedIndex() - 1, texto));
+            }
+
+            if (criterios.isEmpty()) {
+                sorter.setRowFilter(null);
+            } else {
+                sorter.setRowFilter(new RowFilter<TableModel, Integer>() {
+                    @Override
+                    public boolean include(Entry<? extends TableModel, ? extends Integer> entry) {
+                        List<String> valores = new ArrayList<>(entry.getValueCount());
+                        for (int c = 0; c < entry.getValueCount(); c++) {
+                            valores.add(textoDe(entry.getValue(c)));
+                        }
+                        return FiltroTabela.corresponde(valores, criterios);
+                    }
+                });
+            }
+            contagem.setText(tabela.getRowCount() + " de " + modelo.getRowCount());
+        }
+
+        private record Filtro(JTextField campo, JComboBox<String> combo, JPanel painel) {
+        }
+    }
+
+    /**
+     * Monta uma comparação com apenas o resultado selecionado no seletor.
+     * Assim, o relatório reflete exatamente o que está sendo exibido na tela.
+     */
+    private ComparacaoMultipla comparacaoParaExportar() {
+        int indice = comboAbasResultado.getSelectedIndex();
+        if (indice < 0 || indice >= comparacaoAtual.resultados().size()) {
+            indice = 0;
+        }
+        ResultadoComparacao exibido = comparacaoAtual.resultados().get(indice);
+        return new ComparacaoMultipla(List.of(exibido), comparacaoAtual.avisos(),
+                List.of(comparacaoAtual.rotulo(indice)));
+    }
+
+    private void exportarRelatorio() {
+        if (comparacaoAtual == null) {
+            return;
+        }
+
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle("Salvar relatório");
+        if (ultimoDiretorio != null) {
+            seletor.setCurrentDirectory(ultimoDiretorio.toFile());
+        }
+        seletor.setSelectedFile(new File("relatorio.xlsx"));
+        FileNameExtensionFilter xlsx = new FileNameExtensionFilter("Relatório XLSX (*.xlsx)", "xlsx");
+        FileNameExtensionFilter html = new FileNameExtensionFilter("Relatório HTML (*.html)", "html", "htm");
+        FileNameExtensionFilter csv = new FileNameExtensionFilter("Arquivo CSV (*.csv)", "csv");
+        FileNameExtensionFilter txt = new FileNameExtensionFilter("Texto (*.txt)", "txt");
+        seletor.addChoosableFileFilter(xlsx);
+        seletor.addChoosableFileFilter(html);
+        seletor.addChoosableFileFilter(csv);
+        seletor.addChoosableFileFilter(txt);
+        seletor.setFileFilter(xlsx);
+
+        if (seletor.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        Path destino = seletor.getSelectedFile().toPath();
+        if (!destino.getFileName().toString().contains(".")) {
+            String extensao = ".xlsx";
+            if (seletor.getFileFilter() instanceof FileNameExtensionFilter filtro
+                    && filtro.getExtensions().length > 0) {
+                extensao = "." + filtro.getExtensions()[0];
+            }
+            destino = destino.resolveSibling(destino.getFileName() + extensao);
+        }
+
+        if (Files.exists(destino)) {
+            int resposta = JOptionPane.showConfirmDialog(this,
+                    "O arquivo já existe. Deseja substituí-lo?\n\n" + destino.toAbsolutePath(),
+                    "Confirmar substituição", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (resposta != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        try {
+            ExportadorRelatorio.exportar(comparacaoParaExportar(), destino, limiarExames());
+            ultimoDiretorio = destino.toAbsolutePath().getParent();
+            rotuloStatus.setText("Relatório salvo em: " + destino.toAbsolutePath());
+            int resposta = JOptionPane.showConfirmDialog(this,
+                    "Relatório salvo em:\n" + destino.toAbsolutePath() + "\n\nDeseja abrir agora?",
+                    "Relatório salvo", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
+            if (resposta == JOptionPane.YES_OPTION) {
+                abrirArquivo(destino);
+            }
+        } catch (LeituraException e) {
+            erro("Não foi possível salvar o relatório.", e.getMessage());
+        }
+    }
+
+    private void abrirArquivo(Path arquivo) {
+        try {
+            if (Desktop.isDesktopSupported()
+                    && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                Desktop.getDesktop().open(arquivo.toFile());
+            }
+        } catch (IOException e) {
+            erro("Não foi possível abrir o arquivo.", e.getMessage());
+        }
+    }
+
+    /**
+     * Confirma o encerramento da janela. Se houver comparação em andamento, avisa que
+     * o processamento será interrompido; se houver resultado na tela, avisa que ele
+     * será fechado. O botão padrão é "Cancelar".
+     */
+    private void solicitarSaida() {
+        String mensagem;
+        int tipo;
+        if (trabalhoAtual != null) {
+            mensagem = """
+                    Há uma comparação em andamento.
+
+                    Se sair agora, o processamento será interrompido e o resultado
+                    não será exibido.
+
+                    Deseja realmente sair?
+                    """;
+            tipo = JOptionPane.WARNING_MESSAGE;
+        } else if (comparacaoAtual != null || baseCongelada != null) {
+            mensagem = """
+                    Há um resultado de comparação aberto.
+
+                    Se sair agora, o resultado será fechado. Relatórios que ainda
+                    não foram exportados serão perdidos.
+
+                    Deseja realmente sair?
+                    """;
+            tipo = JOptionPane.WARNING_MESSAGE;
+        } else {
+            mensagem = "   Deseja realmente fechar?";
+            tipo = JOptionPane.QUESTION_MESSAGE;
+        }
+
+        int resposta = JOptionPane.showOptionDialog(this, mensagem, "Confirmar saída",
+                JOptionPane.YES_NO_OPTION, tipo, null,
+                new Object[]{"Sair", "Cancelar"}, "Cancelar");
+        if (resposta != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        if (trabalhoAtual != null) {
+            trabalhoAtual.cancel(true);
+            trabalhoAtual = null;
+        }
+        dispose();
+        System.exit(0);
+    }
+
+    private void limparResultado() {
+        comparacaoAtual = null;
+        resultadoAtual = null;
+        exibindoCongelado = false;
+        atualizandoSeletor = true;
+        comboAbasResultado.removeAllItems();
+        atualizandoSeletor = false;
+        painelSeletorAba.setVisible(false);
+        botaoAbaAnterior.setEnabled(false);
+        botaoAbaProximo.setEnabled(false);
+        rotuloStatus.setToolTipText(null);
+        botaoExportar.setEnabled(false);
+        botaoCongelar.setEnabled(false);
+        if (menuExportar != null) {
+            menuExportar.setEnabled(false);
+        }
+        for (JLabel valor : valoresResumo) {
+            valor.setText("—");
+        }
+        rotuloDetalhes.setText("As colunas de nomes são detectadas automaticamente.");
+        rotuloDetalhes.setToolTipText(null);
+        abas.removeAll();
+        abas.addTab("Resultado", criarPainelInstrucoes());
+        setTitle(TITULO);
+    }
+
+    private void instalarArrastarArquivo(JTextField campo, JComboBox<String> tipo) {
+        campo.setToolTipText("Você também pode arrastar o arquivo para este campo.");
+        campo.setTransferHandler(new javax.swing.TransferHandler() {
+            @Override
+            public boolean canImport(TransferSupport suporte) {
+                return suporte.isDataFlavorSupported(DataFlavor.javaFileListFlavor);
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public boolean importData(TransferSupport suporte) {
+                if (!canImport(suporte)) {
+                    return false;
+                }
+                try {
+                    List<File> arquivos = (List<File>) suporte.getTransferable()
+                            .getTransferData(DataFlavor.javaFileListFlavor);
+                    if (arquivos == null || arquivos.isEmpty()) {
+                        return false;
+                    }
+                    File arquivo = arquivos.get(0);
+                    campo.setText(arquivo.getAbsolutePath());
+                    ajustarTipoPelaExtensao(tipo, arquivo.toPath());
+                    if (campo == campoArquivo1) {
+                        atualizarSeletorAba1();
+                    } else if (campo == campoArquivo2) {
+                        atualizarSeletorAba2();
+                    }
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+        });
+    }
+
+    private void mostrarComoFunciona() {
+        String mensagem = """
+                <html><body style='width: 420px'>
+                <b>1. Escolha os arquivos</b><br>
+                Selecione dois arquivos CSV, duas planilhas XLSX ou um de cada tipo.
+                Você também pode arrastar os arquivos para os campos.<br><br>
+                <b>2. Tipo, aba e coluna de nomes</b><br>
+                O tipo é identificado pela extensão, mas você pode escolher CSV ou XLSX
+                manualmente. Para planilhas, escolha uma aba ou marque
+                <i>Comparar todas as abas</i>; nesse caso o resultado mostra cada aba
+                separadamente. O programa tenta identificar a coluna de nomes
+                automaticamente; se necessário, informe o nome ou o número da coluna,
+                começando em 1.<br><br>
+                <b>3. Comparação</b><br>
+                Os nomes são comparados sem acentos, sem diferença de maiúsculas/minúsculas
+                e sem espaços extras. Nomes parecidos, como erros de digitação ou sobrenomes
+                adicionais, aparecem na aba <i>Semelhantes</i>.<br><br>
+                <b>4. Resultado</b><br>
+                Veja o resumo e as abas. Cada aba tem a barra <i>Filtrar</i>, que busca por texto
+                em todas as colunas ou em uma coluna específica (tecla de atalho: Ctrl+F).
+                Use o botão <b>+</b> para abrir outra caixa de pesquisa ao lado; os filtros são
+                combinados com <b>E</b>. Se as caixas não couberem na janela, use a barra de
+                rolagem horizontal para deslizar.
+                Quando os arquivos têm uma coluna de data, ela aparece na última coluna das abas.
+                A aba <i>Conferência de exames</i> mostra, por paciente e
+                exame, se o procedimento consta nos dois arquivos e o motivo. Em
+                <i>Opções avançadas</i>, o campo <i>Semelhança de exames (%)</i> ajusta o quanto
+                os nomes dos exames podem diferir (padrão: 80%). Se quiser, exporte para
+                XLSX (uma planilha por aba), HTML, CSV ou TXT.
+                </body></html>
+                """;
+        JOptionPane.showMessageDialog(this, mensagem, "Como funciona",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void mostrarSobre() {
+        JPanel conteudo = new JPanel();
+        conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
+        conteudo.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+
+        JLabel titulo = new JLabel("Comparador de Nomes v1.3");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 15f));
+        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel desenvolvedor = new JLabel("Desenvolvido por: Paulo Felipe =)");
+        desenvolvedor.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel tecnologias = new JLabel("<html>Tecnologias utilizadas: Java 21 + Swing,<br>"
+                + "Apache POI e Apache Commons CSV.</html>");
+        tecnologias.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel copyright = new JLabel("© 2026");
+        copyright.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton linkedin = new JButton("LinkedIn", criarIconeLinkedIn(20));
+        linkedin.setToolTipText("Abrir meu perfil no LinkedIn");
+        linkedin.setForeground(new Color(10, 102, 194));
+        linkedin.setFocusable(false);
+        linkedin.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        linkedin.addActionListener(evento -> abrirLinkedIn());
+
+        JButton github = new JButton("GitHub", carregarIcone("/icones/github.png", 20));
+        github.setToolTipText("Abrir meu perfil no GitHub");
+        github.setForeground(new Color(36, 41, 47));
+        github.setFocusable(false);
+        github.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        github.addActionListener(evento -> abrirGitHub());
+
+        JPanel rodape = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        rodape.setOpaque(false);
+        rodape.setAlignmentX(Component.LEFT_ALIGNMENT);
+        rodape.add(linkedin);
+        rodape.add(Box.createHorizontalStrut(8));
+        rodape.add(github);
+
+        conteudo.add(titulo);
+        conteudo.add(Box.createVerticalStrut(8));
+        conteudo.add(desenvolvedor);
+        conteudo.add(Box.createVerticalStrut(4));
+        conteudo.add(tecnologias);
+        conteudo.add(Box.createVerticalStrut(4));
+        conteudo.add(copyright);
+        conteudo.add(Box.createVerticalStrut(12));
+        conteudo.add(rodape);
+
+        JOptionPane.showMessageDialog(this, conteudo, "Sobre", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /**
+     * Carrega a logo oficial do LinkedIn em {@code /icones/linkedin.png}, preservando
+     * a proporção. Se o recurso não existir, usa o ícone desenhado como fallback.
+     */
+    private static Icon criarIconeLinkedIn(int tamanho) {
+        Icon icone = carregarIcone("/icones/linkedin.png", tamanho);
+        return icone != null ? icone : new IconeLinkedIn(tamanho);
+    }
+
+    /**
+     * Carrega e redimensiona um ícone do classpath, preservando a proporção.
+     * Retorna {@code null} se o recurso não existir ou não puder ser lido.
+     */
+    private static Icon carregarIcone(String recurso, int tamanho) {
+        try (InputStream entrada = JanelaComparador.class.getResourceAsStream(recurso)) {
+            if (entrada == null) {
+                return null;
+            }
+            BufferedImage logo = ImageIO.read(entrada);
+            if (logo == null) {
+                return null;
+            }
+            double escala = Math.min((double) tamanho / logo.getWidth(),
+                    (double) tamanho / logo.getHeight());
+            int largura = Math.max(1, (int) Math.round(logo.getWidth() * escala));
+            int altura = Math.max(1, (int) Math.round(logo.getHeight() * escala));
+            BufferedImage redimensionada = new BufferedImage(tamanho, tamanho,
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D desenho = redimensionada.createGraphics();
+            desenho.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            desenho.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            desenho.drawImage(logo, (tamanho - largura) / 2, (tamanho - altura) / 2,
+                    largura, altura, null);
+            desenho.dispose();
+            return new ImageIcon(redimensionada);
+        } catch (IOException ignorado) {
+            return null;
+        }
+    }
+
+    private void abrirLinkedIn() {
+        abrirLinkSeguro(LINKEDIN_URL, "LinkedIn", "linkedin.com");
+    }
+
+    private void abrirGitHub() {
+        abrirLinkSeguro(GITHUB_URL, "GitHub", "github.com");
+    }
+
+    /**
+     * Abre um link externo somente quando ele usa https e pertence ao domínio
+     * esperado, evitando que uma configuração alterada abra outro endereço.
+     */
+    private void abrirLinkSeguro(String url, String nome, String dominio) {
+        if (!Desktop.isDesktopSupported()
+                || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            JOptionPane.showMessageDialog(this, "Abra o link no navegador:\n" + url,
+                    nome, JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (!linkSeguro(url, dominio)) {
+            JOptionPane.showMessageDialog(this,
+                    "O link do " + nome + " configurado não é um endereço https://*."
+                            + dominio + " válido.",
+                    nome, JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            Desktop.getDesktop().browse(URI.create(url));
+        } catch (IOException | IllegalArgumentException e) {
+            erro("Não foi possível abrir o " + nome + ".", e.getMessage());
+        }
+    }
+
+    /** Verifica se o link usa https e pertence ao domínio informado ou a um subdomínio. */
+    static boolean linkSeguro(String url, String dominio) {
+        if (url == null || dominio == null || dominio.isBlank()) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(url);
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+            String alvo = dominio.toLowerCase(Locale.ROOT);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && (host.equals(alvo) || host.endsWith("." + alvo));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private void aviso(String mensagem) {
+        JOptionPane.showMessageDialog(this, mensagem, "Atenção", JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void erro(String titulo, String detalhe) {
+        JOptionPane.showMessageDialog(this, detalhe == null ? titulo : detalhe,
+                titulo, JOptionPane.ERROR_MESSAGE);
+    }
+
+    private static String vazioParaNulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.strip();
+    }
+
+    private static String linhas(List<Integer> linhas) {
+        StringBuilder texto = new StringBuilder();
+        for (Integer linha : linhas) {
+            if (!texto.isEmpty()) {
+                texto.append(", ");
+            }
+            texto.append(linha);
+        }
+        return texto.toString();
+    }
+
+    private static String formatarPercentual(double valor) {
+        NumberFormat formato = NumberFormat.getNumberInstance(PT_BR);
+        formato.setMinimumFractionDigits(1);
+        formato.setMaximumFractionDigits(1);
+        return formato.format(valor * 100.0) + "%";
+    }
+
+    /** Seletor de abas com botões de navegação (anterior/próximo). */
+    private static final class SeletorAba extends JPanel {
+
+        private final JComboBox<String> combo = new JComboBox<>();
+        private final JButton anterior = new JButton("<");
+        private final JButton proximo = new JButton(">");
+
+        private SeletorAba(String rotulo) {
+            super(new BorderLayout(4, 0));
+            setOpaque(false);
+            add(new JLabel(rotulo), BorderLayout.WEST);
+
+            int altura = combo.getPreferredSize().height;
+            combo.setPreferredSize(new Dimension(170, altura));
+            combo.setMinimumSize(new Dimension(70, altura));
+            combo.setToolTipText("Abas da planilha. Use < e > para navegar.");
+            add(combo, BorderLayout.CENTER);
+
+            configurarSeta(anterior, "Aba anterior");
+            configurarSeta(proximo, "Próxima aba");
+            anterior.addActionListener(evento -> navegar(-1));
+            proximo.addActionListener(evento -> navegar(1));
+
+            JPanel setas = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
+            setas.setOpaque(false);
+            setas.add(anterior);
+            setas.add(proximo);
+            add(setas, BorderLayout.EAST);
+
+            int alturaLinha = Math.max(altura,
+                    Math.max(anterior.getPreferredSize().height, proximo.getPreferredSize().height));
+            setPreferredSize(new Dimension(300, alturaLinha));
+            setMinimumSize(new Dimension(220, alturaLinha));
+            setHabilitado(false);
+        }
+
+        private static void configurarSeta(JButton botao, String dica) {
+            botao.setMargin(new Insets(0, 6, 0, 6));
+            botao.setFocusable(false);
+            botao.setToolTipText(dica);
+        }
+
+        /** Recarrega a lista de abas do arquivo atual, preservando a seleção quando possível. */
+        private void atualizar(Path arquivo, TipoArquivo tipo, boolean habilitado) {
+            Object selecionado = combo.getSelectedItem();
+            combo.removeAllItems();
+            combo.addItem(PRIMEIRA_ABA);
+
+            String erro = null;
+            if (tipo == TipoArquivo.XLSX && arquivo != null && Files.isRegularFile(arquivo)) {
+                try {
+                    for (String nome : LeitorXlsx.listarAbas(arquivo)) {
+                        combo.addItem(nome);
+                    }
+                } catch (LeituraException e) {
+                    erro = e.getMessage();
+                }
+            }
+
+            if (selecionado != null && combo.getItemCount() > 1) {
+                for (int i = 1; i < combo.getItemCount(); i++) {
+                    if (combo.getItemAt(i).equals(selecionado)) {
+                        combo.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+            if (combo.getSelectedIndex() < 0) {
+                combo.setSelectedIndex(0);
+            }
+
+            combo.setToolTipText(erro == null
+                    ? "Abas da planilha. Use < e > para navegar."
+                    : "Não foi possível listar as abas: " + erro);
+            setHabilitado(habilitado && tipo == TipoArquivo.XLSX && combo.getItemCount() > 1);
+        }
+
+        private void setHabilitado(boolean habilitado) {
+            combo.setEnabled(habilitado);
+            anterior.setEnabled(habilitado);
+            proximo.setEnabled(habilitado);
+        }
+
+        /** Aba escolhida; {@code null} representa a primeira aba (ou arquivo CSV). */
+        private String abaSelecionada() {
+            if (!combo.isEnabled()) {
+                return null;
+            }
+            Object item = combo.getSelectedItem();
+            return item == null || PRIMEIRA_ABA.equals(item) ? null : item.toString();
+        }
+
+        private void navegar(int delta) {
+            if (!combo.isEnabled() || combo.getItemCount() <= 1) {
+                return;
+            }
+            int indice = Math.floorMod(combo.getSelectedIndex() + delta, combo.getItemCount());
+            combo.setSelectedIndex(indice);
+        }
+    }
+
+    /** Ícone 18x18 com a marca do LinkedIn (quadrado azul e "in" branco). */
+    private static final class IconeLinkedIn implements Icon {
+
+        private static final Color AZUL = new Color(10, 102, 194);
+        private final int tamanho;
+
+        private IconeLinkedIn(int tamanho) {
+            this.tamanho = tamanho;
+        }
+
+        @Override
+        public void paintIcon(Component componente, Graphics desenho, int x, int y) {
+            Graphics2D g = (Graphics2D) desenho.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(AZUL);
+            g.fillRoundRect(x, y, tamanho, tamanho, 5, 5);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("SansSerif", Font.BOLD, Math.max(9, tamanho - 8)));
+            FontMetrics medidas = g.getFontMetrics();
+            String texto = "in";
+            int textoX = x + (tamanho - medidas.stringWidth(texto)) / 2;
+            int textoY = y + (tamanho - medidas.getHeight()) / 2 + medidas.getAscent();
+            g.drawString(texto, textoX, textoY);
+            g.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return tamanho;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return tamanho;
+        }
+    }
+
+    /** Renderer com espaçamento interno e linhas zebradas para facilitar a leitura. */
+    private static final class CelulaRenderer extends javax.swing.table.DefaultTableCellRenderer {
+        private CelulaRenderer(int alinhamento) {
+            setHorizontalAlignment(alinhamento);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable tabela, Object valor, boolean selecionado,
+                                                       boolean comFoco, int linha, int coluna) {
+            Component componente = super.getTableCellRendererComponent(
+                    tabela, valor, selecionado, comFoco, linha, coluna);
+            setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+            if (!selecionado) {
+                setBackground(linha % 2 == 0 ? Color.WHITE : new Color(249, 250, 251));
+            }
+            return componente;
+        }
+    }
+}

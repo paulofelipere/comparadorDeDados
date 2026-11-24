@@ -1,0 +1,685 @@
+# Comparador de Nomes — CSV / XLSX
+
+Programa Java que lê **dois arquivos** e compara os nomes de pessoas encontrados neles.
+Os arquivos podem ser **dois CSVs**, **duas planilhas XLSX** ou **um de cada tipo**.
+Pode ser usado em uma **janela** (interface gráfica) ou pela **linha de comando**.
+Também inclui um módulo de **conversão de PDF para XLSX**.
+
+O programa foi feito para responder perguntas como:
+
+- Os nomes das duas bases são exatamente os mesmos?
+- Quem está no arquivo 1 e não está no arquivo 2 (e vice-versa)?
+- Algum nome foi digitado de forma diferente (acento, maiúscula, espaço a mais)?
+- Algum nome parece ser a mesma pessoa, mas com erro de digitação ou sobrenome a mais?
+- Existem nomes repetidos dentro do mesmo arquivo?
+
+## Funcionalidades
+
+- **Escolha do tipo de cada arquivo**: CSV, XLSX ou **Automático** (pela extensão).
+- **Qualquer combinação**: CSV+CSV, XLSX+XLSX ou CSV+XLSX.
+- **Comparação aba por aba**: opção para comparar **todas as abas** de cada planilha, com
+  resultado separado por aba e um resumo geral.
+- **Navegação pelas abas**: as abas de cada XLSX são listadas na janela e podem ser percorridas
+  com botões de anterior/próximo.
+- **Vários arquivos**: botão **Adicionar arquivo...** para incluir mais arquivos; cada arquivo
+  adicional é comparado com o **Arquivo 1 (referência)**.
+- **Conversão de PDF para XLSX**: extrai tabelas de PDFs e gera uma planilha contínua, pelo menu
+  da janela ou pela linha de comando.
+- **OCR embutido**: PDFs escaneados (somente imagem) também são processados com Tesseract.
+- **Extração de atendimentos**: reconhece relatórios SUS e Rx e separa automaticamente
+  **Paciente**, **Exame** e **Convênio** em colunas.
+- **Leitura automática de CSV**: detecta codificação (UTF-8, BOM, Windows-1252) e delimitador
+  (`,` `;` tabulação `|`), com suporte a campos entre aspas.
+- **Leitura de XLSX** (e também XLS) com Apache POI: escolhe a primeira aba ou a aba indicada
+  para cada arquivo. Se a planilha estiver aberta no Excel/LibreOffice e a leitura direta for
+  bloqueada, o programa lê automaticamente uma cópia temporária.
+- **Detecção automática da coluna de nomes** pelo cabeçalho (`Nome`, `Nome Completo`, `Name`,
+  `Cliente`, `Colaborador` etc.) ou pelo conteúdo das colunas.
+- **Comparação normalizada**: ignora acentos, maiúsculas/minúsculas e espaços repetidos.
+- **Exames e convênios**: quando os arquivos têm colunas de exame e convênio/plano (ou
+  categoria), esses dados são agrupados por paciente, comparados e exibidos em colunas.
+- **Conferência de exames**: aba que junta os dois arquivos e informa, por paciente e exame,
+  se o procedimento foi confirmado (**Sim/Não**) e o motivo, tolerando nomes de exames semelhantes.
+- **Detecção de nomes parecidos** usando Jaro-Winkler, Levenshtein e similaridade por palavras
+  (percentual configurável).
+- **Interface gráfica em janela (Swing)** com seleção/arraste de arquivos, escolha do tipo,
+  cartões de resumo, abas por categoria e exportação do relatório.
+- **Relatório no terminal** e exportação para **XLSX** (uma planilha por aba), **CSV**, **HTML** ou **TXT**.
+- **Códigos de saída** para uso em scripts/CI.
+- **Arquivos de exemplo** gerados com um comando.
+
+## Requisitos
+
+- Java 21 ou superior
+- O Maven Wrapper já está incluído no projeto; não é necessário ter o Maven instalado
+  (também funciona com um Maven 3.9+ instalado ou com o Maven embutido do IntelliJ IDEA)
+
+## Como compilar
+
+Na pasta do projeto, use o Maven Wrapper:
+
+```powershell
+.\mvnw.cmd clean package
+```
+
+No Linux/macOS:
+
+```bash
+./mvnw clean package
+```
+
+O Maven gera o jar executável `target/leituracsv.jar` com todas as dependências.
+
+> Também é possível usar um Maven já instalado (`mvn clean package`) ou o Maven embutido do
+> IntelliJ IDEA: abra `pom.xml`, aguarde o download das dependências e execute
+> **Maven → Lifecycle → package**. Para executar a classe `org.example.Main` diretamente no IDE,
+> há configurações prontas em *.idea/runConfigurations*.
+
+## Interface gráfica
+
+![Interface gráfica com a conferência de exames](docs/interface.png)
+
+Abra a janela executando o jar **sem argumentos**:
+
+```powershell
+java -jar target\leituracsv.jar
+```
+
+Ou, no IntelliJ IDEA, execute a configuração **Interface gráfica** (ou a classe `Main` sem
+argumentos).
+
+A janela permite:
+
+- escolher os dois arquivos pelos botões **Procurar...** ou **arrastar os arquivos**
+  para os campos;
+- escolher o **tipo de cada arquivo** na lista ao lado do campo: **Automático**, **CSV** ou
+  **XLSX** — assim é possível comparar CSV com CSV, XLSX com XLSX ou um de cada;
+- navegar pelas abas de cada planilha nas listas **Aba 1** e **Aba 2**, usando os botões
+  **&lt;** e **&gt;**;
+- adicionar mais arquivos com **Adicionar arquivo...**; eles aparecem na lista de
+  **Arquivos adicionais** e podem ser removidos;
+- marcar **Comparar todas as abas (XLSX)** para verificar cada aba das planilhas e navegar
+  pelos resultados no seletor **Comparação** (que também tem botões de anterior/próximo);
+- detectar as colunas de nomes automaticamente ou informar a coluna por nome/número;
+- escolher o delimitador/codificação dos CSVs;
+- ligar/desligar a busca por nomes parecidos e ajustar o limiar de similaridade;
+- ver o resumo em cartões (iguais, grafia diferente, exclusivos, semelhantes e duplicados);
+- revisar os detalhes nas abas **Iguais**, **Somente no arquivo 1**, **Somente no arquivo 2**,
+  **Semelhantes** e **Duplicados**, com ordenação pelas colunas;
+- visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
+- exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
+- gerar os arquivos de exemplo com um clique;
+- converter PDF em XLSX pelo menu **Ferramentas → Converter PDF em XLSX...**.
+
+Atalhos: `Ctrl+O` escolhe o arquivo 1, `Ctrl+Shift+O` escolhe o arquivo 2, `Ctrl+E` exporta o
+relatório e `Enter` dispara a comparação.
+
+### Opções avançadas
+
+![Opções avançadas](docs/interface-opcoes.png)
+
+As opções avançadas ficam **recolhidas por padrão** para deixar a tela mais limpa. Clique em
+**Opções avançadas** para mostrá-las ou em **Ocultar opções** para fechá-las novamente.
+
+- **Coluna 1 / Coluna 2** — coluna dos nomes em cada arquivo; deixe vazio para detecção automática.
+- **Limiar** — sensibilidade da busca por nomes parecidos (padrão `0,88`).
+- **Semelhança de exames (%)** — quanto os nomes dos exames podem diferir para serem considerados
+  o mesmo procedimento na aba *Conferência de exames* (padrão `80%`).
+- **Delimitador (CSV)** e **Codificação (CSV)** — use somente se a detecção automática do CSV falhar.
+- **Procurar nomes parecidos** — compara variações como `Lucas Pereira` × `Lucas Pereia`.
+- **Arquivo 1/2 sem cabeçalho** — marque se a primeira linha já for dado.
+- **Restaurar padrões** — volta colunas, limiares, formato e cabeçalho aos valores iniciais.
+
+As abas de cada planilha e a opção **Comparar todas as abas (XLSX)** permanecem sempre visíveis na
+parte principal da janela.
+
+### Adicionar mais arquivos
+
+![Vários arquivos na janela](docs/interface-multiplos.png)
+
+Use o botão **Adicionar arquivo...** para incluir um ou vários arquivos de uma vez. Eles aparecem
+na lista **Arquivos adicionais** e podem ser removidos pelo botão **Remover**.
+
+- O **Arquivo 1** é a referência.
+- O **Arquivo 2** e todos os arquivos adicionais são comparados com o Arquivo 1.
+- O seletor **Comparação** mostra cada par verificado (`1 x 2`, `1 x 3`, ...), permitindo navegar
+  pelos resultados.
+- A exportação do relatório usa a **comparação selecionada** no seletor. Para exportar outro
+  par, selecione-o antes de exportar.
+
+Os arquivos adicionais usam o tipo identificado pela extensão (`.csv`, `.xlsx` ou `.xls`), a
+primeira aba de cada planilha, detecção automática da coluna de nomes e as opções globais de
+delimitador, codificação, limiar e similaridade. Se **Comparar todas as abas (XLSX)** estiver
+marcado, todas as abas dos arquivos adicionais também são comparadas. Para escolher uma aba ou
+coluna específica de um arquivo adicional, compare-o como **Arquivo 2** em uma execução separada.
+
+> A comparação com mais de dois arquivos está disponível na janela. No modo console, a comparação
+> continua sendo entre dois arquivos por execução.
+
+### Congelar resultado e comparar novo arquivo
+
+![Resultado congelado](docs/interface-congelado.png)
+
+Depois de comparar dois arquivos, clique em **Congelar resultado**. O programa cria uma base
+consolidada com a **união** dos registros comparados (paciente/exame/convênio/data, sem duplicar
+o mesmo registro) e mostra o painel **Resultado congelado: N registro(s)**.
+
+- **Comparar novo arquivo...** escolhe um terceiro arquivo (CSV/XLSX, primeira aba) e compara
+  esse arquivo com a base congelada.
+- O resultado anterior continua no seletor **Comparação**; a nova comparação aparece como
+  **Resultado anterior x nome-do-arquivo**.
+- É possível adicionar outros arquivos; cada um é comparado com a mesma base e as comparações
+  anteriores são preservadas no seletor.
+- **Congelar resultado** novamente atualiza a base, incluindo todos os arquivos já comparados.
+- **Remover comparação** remove da lista a comparação selecionada. A base congelada não é
+  alterada; se for a última comparação, o congelamento também é descartado.
+- **Descongelar** descarta a base congelada.
+- O relatório exportado corresponde à **comparação selecionada** no seletor — por exemplo, a
+  comparação do novo arquivo com o resultado anterior.
+- Se o novo arquivo não tiver coluna de exame (por exemplo, só paciente e data), a conferência
+  de exames fica vazia e o rodapé avisa que a conferência não se aplica; a comparação de nomes
+  continua nas abas **Iguais**, **Somente** e **Semelhantes**.
+
+![Novo arquivo comparado ao resultado anterior](docs/interface-congelado-novo.png)
+
+### Conferência de exames
+
+A aba **Conferência de exames** junta os registros dos dois arquivos e responde, para cada
+paciente e exame, se o procedimento foi realizado:
+
+| Nome | Exame | Feito | Motivo | Data |
+|---|---|---|---|---|
+| Ana Paula | HEMOGRAMA COMPLETO | Sim | Confirmado nos dois arquivos | 25/08/2026 |
+| Bruno Carvalho | RADIOGRAFIA DE TORAX | Não | Não consta no arquivo 2 | 25/08/2026 / 03/09/2026 |
+| Carlos Pereira | HEMOGRAMA COMPLETO | Não | Não consta no arquivo 1 | 03/09/2026 |
+
+- **Feito** é `Sim` somente quando o exame é localizado nos **dois** arquivos; caso contrário é
+  `Não`.
+- **Motivo** explica o resultado. Quando os nomes são diferentes, a linha mostra qual foi o exame
+  encontrado no outro arquivo e o percentual de semelhança — por exemplo:
+  `Confirmado nos dois arquivos — no arquivo 2: "ToraxPerfil" (100% de semelhança)`.
+  Quando a grafia é apenas uma variação da mesma forma canônica, o motivo diz
+  `equivalente no arquivo 2`.
+- A conferência também aparece nas exportações **HTML** e **XLSX**.
+- Pacientes que só existem em um arquivo têm os seus exames listados com `Não` e o motivo
+  `Não consta no arquivo 1` (ou `2`).
+- A coluna **Data** (última da tabela) mostra a data do exame em cada arquivo; quando as datas
+  são diferentes, aparecem separadas por ` / `.
+
+#### Como os exames são comparados
+
+A comparação de exames usa um algoritmo próprio (limiar padrão de **80%**, ajustável em
+*Opções avançadas*), pensado para as variações comuns entre sistemas:
+
+- **Palavras coladas**: `ToraxPA`, `ColLombosacraAP`, `Mao EAP` e `Ombro DScapula Y` são
+  segmentados em parte do corpo + lado + incidência.
+- **Abreviações e sinônimos**: `RX` = `RADIOGRAFIA`, `US`/`USG`/`ECOGRAFIA` =
+  `ULTRASSONOGRAFIA`, `TC`/`TAC`/`CT` = `TOMOGRAFIA`, `RM`/`RNM` = `RESSONANCIA`,
+  `ECG`/`EKG` = `ELETROCARDIOGRAMA`, `COL` = `COLUNA`, `TOR` = `TORAX`, `TIBIO-TARSICA` =
+  `TORNOZELO`, `COXO-FEMORAL` = `QUADRIL`, `PELVE` = `BACIA`, `FEMUR`/`FEMORAL`/`FEMURAL` =
+  `COXA`, `UMERO` = `BRACO`, `SELA TURSICA` = `SELA TURCA`, `PAPANICOLAU` = `CITOLOGIA ONCOTICA`,
+  entre outros.
+- **Ordem das palavras e palavras de ligação** (`de`, `da`, `do`, `em`, `ou`) não influenciam:
+  `TORAX RADIOGRAFIA` equivale a `RADIOGRAFIA DE TORAX`.
+- **Incidências** (`AP`, `PA`, `perfil`, `lateral`, `oblíqua`, `axial`, `Hirtz`, `Caldwell`,
+  `Waters`, `2 posições`…) não mudam o procedimento: `RADIOGRAFIA DE TORAX (PA E PERFIL)` ×
+  `ToraxPerfil`.
+- **Lado (direito/esquerdo/bilateral)**: quando um dos arquivos não informa o lado, ele não
+  impede o pareamento; quando os dois informam, precisam coincidir.
+- **`COLUNA CERVICAL` × `Cervical`** e **`COLUNA LOMBAR` × `Lombar`** são tratados como o mesmo
+  exame.
+- **Modalidade**: `RADIOGRAFIA`, `TOMOGRAFIA`, `RESSONANCIA`, `ULTRASSONOGRAFIA` etc. precisam ser
+  compatíveis; quando só um lado informa, a modalidade é considerada implícita.
+- **Vocabulário de exames e procedimentos**: os nomes extraídos do arquivo `INFORMAÇÕES GERAIS`
+  (RX geral, cardiologia, oftalmologia, ginecologia, ultrassom/ecocardiograma, nutrição,
+  psicologia, odontologia e fisioterapia) ficam em
+  `src/main/resources/exames/exames-conhecidos.txt` e alimentam o dicionário de termos. Dessa lista
+  vêm equivalências como `quirodáctilo` = mão, `pododáctilo` = pé, `omoplata` = escápula,
+  `adenoides` = cavum, `cóccix` = coccígea, `tibiotársica` = tornozelo, `sacroilíacas` =
+  sacro-ilíaca, `ultrassom` = ultrassonografia e `canal` = endodontia.
+- **Erros de digitação simples, singular/plural e gênero** são tolerados:
+  `HEMOGRAMA COMPLTO`, `RADIOGRAFIAS DE TORAX` e `HEMOGRAMA COMPLETA`.
+- **Qualificador extra** é aceito quando o restante coincide: `HEMOGRAMA COMPLETO 8H` ×
+  `HEMOGRAMA COMPLETO`.
+- **Exames realmente diferentes continuam separados**: `TORAX` × `COLUNA TORACICA`, `TC` × `RM`,
+  `COM CONTRASTE` × sem contraste, `8H` × `12H`, `HEPATITE A` × `HEPATITE B`,
+  `OSSOS DA FACE` × `SEIOS DA FACE` e `JOELHO DIREITO` × `JOELHO ESQUERDO`.
+- Se achar que o critério está rígido ou frouxo demais, ajuste **Semelhança de exames (%)** e
+  compare novamente.
+
+### Sobre, LinkedIn e GitHub
+
+![Janela Sobre](docs/interface-sobre.png)
+
+Em **Ajuda → Sobre** há botões **LinkedIn** e **GitHub** com as logos oficiais,
+carregadas de `src/main/resources/icones/linkedin.png` e
+`src/main/resources/icones/github.png`.
+
+- **LinkedIn:** destino padrão `https://www.linkedin.com/in/paulofeliperezende/`,
+  configurado pela constante `LINKEDIN_URL` em `JanelaComparador.java` e
+  sobrescrito por `-Dlinkedin.url=...`.
+- **GitHub:** destino padrão `https://github.com/paulofelipere`, configurado pela
+  constante `GITHUB_URL` e sobrescrito por `-Dgithub.url=...`.
+
+```java
+private static final String LINKEDIN_URL = System.getProperty("linkedin.url",
+        "https://www.linkedin.com/in/paulofeliperezende/");
+private static final String GITHUB_URL = System.getProperty("github.url",
+        "https://github.com/paulofelipere");
+```
+
+Para usar outros perfis sem alterar o código:
+
+```bash
+java -Dlinkedin.url="https://www.linkedin.com/in/outro-perfil" \
+     -Dgithub.url="https://github.com/outro-usuario" \
+     -jar target/leituracsv.jar
+```
+
+Os links só são abertos se forem `https://` e pertencerem ao domínio esperado
+(`linkedin.com` ou `github.com`).
+
+### Converter PDF em XLSX
+
+![Conversão de PDF para XLSX](docs/dialogo-pdf.png)
+
+Use o menu **Ferramentas → Converter PDF em XLSX...**. Na janela:
+
+1. escolha o arquivo **PDF**;
+2. confira o nome do arquivo **XLSX** de saída (ele é sugerido automaticamente);
+3. clique em **Converter**.
+
+Para PDFs em geral, todas as páginas com conteúdo são reunidas em uma **única aba contínua**,
+chamada `Dados`. Cabeçalhos idênticos repetidos no início das páginas seguintes são removidos.
+A primeira linha da aba é destacada e a linha de cabeçalho fica congelada. A conversão tenta
+reconhecer tabelas com linhas/colunas; se não encontrar, usa o texto da página separado por
+tabulação, ponto e vírgula, barra vertical ou espaços repetidos.
+
+#### Relatórios de atendimentos (SUS/Rx)
+
+Alguns relatórios são reconhecidos automaticamente e geram a aba **`Atendimentos`** com os dados
+separados em colunas:
+
+`Paciente` | `Exame` | `Convenio` | `Data` | `CodigoPaciente` | `CodigoExame` | `Quantidade` | `Pagina`
+
+- **SUS** — relatórios do tipo “Recepção de Exames”: o convênio é preenchido como `SUS`; os
+  códigos e as quantidades vêm do relatório. A data não existe nesse formato e fica em branco.
+- **Rx** — relatórios do tipo “Controle de exames”: paciente, exame, data e convênio são lidos
+  das colunas do PDF.
+
+A detecção é feita pelo cabeçalho do relatório; não é necessário escolher o formato. Se um PDF não
+for reconhecido como um desses relatórios, a conversão genérica para a aba `Dados` é usada.
+
+Para **comparar** os atendimentos, converta cada PDF em XLSX e use os dois XLSX no comparador.
+As colunas `Paciente`, `Exame` e `Convenio` são reconhecidas automaticamente e aparecem no
+resultado, incluindo as diferenças de exames e convênios.
+
+PDFs **escaneados** (somente imagem) são processados com OCR embutido (Tesseract, português e
+inglês). Nesses casos, o processamento pode demorar mais e pequenas diferenças de reconhecimento
+são possíveis. Se o OCR identificar uma tabela com colunas de paciente, exame, data e
+categoria/convênio, os dados também são separados em colunas; caso contrário, o texto é gravado na
+aba `Dados`.
+
+O projeto inclui um exemplo em `dados/tabela-exemplo.pdf`.
+
+## Modo console (linha de comando)
+
+### 1. Gerar arquivos de exemplo (opcional)
+
+```bash
+java -jar target/leituracsv.jar --gerar-exemplos
+```
+
+São criados `dados/pessoas.csv` e `dados/pessoas.xlsx` com diferenças conhecidas para demonstração.
+O projeto também inclui `dados/loja1.xlsx` e `dados/loja2.xlsx`, com múltiplas abas, para testar
+a comparação por abas (`--todas-abas`).
+
+### 2. Comparar dois arquivos
+
+```bash
+# dois CSVs
+java -jar target/leituracsv.jar lista1.csv lista2.csv
+
+# duas planilhas
+java -jar target/leituracsv.jar planilha1.xlsx planilha2.xlsx
+
+# duas planilhas, comparando todas as abas
+java -jar target/leituracsv.jar planilha1.xlsx planilha2.xlsx --todas-abas
+
+# um CSV e uma planilha
+java -jar target/leituracsv.jar pessoas.csv pessoas.xlsx
+```
+
+O tipo é identificado automaticamente pela extensão. Se os arquivos não tiverem extensão
+reconhecível, informe-o com `--tipo1` e `--tipo2`:
+
+```bash
+java -jar target/leituracsv.jar dados1.dat dados2.dat --tipo1 csv --tipo2 csv
+```
+
+Saída resumida:
+
+```text
+RESUMO
+----------------------------------------------------------------
+  Nomes iguais (idênticos) ........................... 10
+  Iguais com grafia diferente ........................ 2
+  Iguais com exames/convênios diferentes ............. 1
+  Somente no arquivo 1 ............................... 5
+  Somente no arquivo 2 ............................... 5
+  Semelhantes (possível mesmo nome) .................. 2
+  Duplicados no arquivo 1 ............................ 1
+  Duplicados no arquivo 2 ............................ 0
+----------------------------------------------------------------
+ RESULTADO: FORAM ENCONTRADAS DIFERENÇAS
+```
+
+### 3. Indicar as colunas manualmente
+
+Se a detecção automática não encontrar a coluna correta:
+
+```bash
+java -jar target/leituracsv.jar cadastro.csv funcionarios.xlsx \
+    --coluna1 "Nome" --coluna2 "Nome Completo"
+```
+
+Também é possível usar o número da coluna (começando em **1**):
+
+```bash
+java -jar target/leituracsv.jar a.csv b.csv --coluna1 2 --coluna2 3
+```
+
+### 4. Salvar o relatório
+
+```bash
+java -jar target/leituracsv.jar dados/pessoas.csv dados/pessoas.xlsx --relatorio relatorio.xlsx
+```
+
+O formato é escolhido pela extensão: `.xlsx` (uma planilha por aba), `.html` (formatado),
+`.csv` (para Excel) ou `.txt`.
+
+#### Relatório XLSX
+
+O arquivo `.xlsx` reproduz as abas da janela, cada uma em uma planilha:
+
+| Planilha | Conteúdo |
+|---|---|
+| **Resumo** | Totais por comparação (iguais, exclusivos, semelhantes, duplicados) e arquivos comparados. |
+| **Iguais** | Nomes presentes nos dois arquivos, exames, convênios, situação e data. |
+| **Conferência de exames** | Resultado da conferência: nome, exame, feito, motivo e data. |
+| **Somente no arquivo 1** | Registros exclusivos do primeiro arquivo. |
+| **Somente no arquivo 2** | Registros exclusivos do segundo arquivo. |
+| **Semelhantes** | Pares de nomes parecidos, com similaridade e data. |
+| **Duplicados** | Registros repetidos, com linhas e data. |
+
+Cada planilha tem cabeçalho destacado, filtro automático, painel congelado e larguras ajustadas.
+No **console**, quando o relatório contém mais de um par (por exemplo, `--todas-abas`), é incluída
+uma coluna **Comparação** em cada planilha. Na **janela**, a exportação usa a comparação
+selecionada, então essa coluna não aparece — igual ao que está na tela.
+
+### 5. Converter PDF em XLSX
+
+```bash
+# gera dados/tabela-exemplo.xlsx
+java -jar target\leituracsv.jar --converter-pdf dados\tabela-exemplo.pdf
+
+# escolhe o nome do arquivo de saída
+java -jar target\leituracsv.jar --converter-pdf relatorio.pdf relatorio.xlsx
+```
+
+Sem o arquivo de saída, o programa usa o mesmo nome do PDF com extensão `.xlsx`. O modo de
+conversão **não sobrescreve** um arquivo existente: escolha outro nome ou remova o antigo.
+
+## Opções
+
+| Opção | Descrição |
+|---|---|
+| `--tipo1 <csv\|xlsx>` | Tipo do arquivo 1 (padrão: detecta pela extensão). |
+| `--tipo2 <csv\|xlsx>` | Tipo do arquivo 2 (padrão: detecta pela extensão). |
+| `--coluna1 <nome\|número>` | Coluna dos nomes no arquivo 1. Se omitida, é detectada automaticamente. |
+| `--coluna2 <nome\|número>` | Coluna dos nomes no arquivo 2. Se omitida, é detectada automaticamente. |
+| `--aba1 <nome\|número>` | Aba do arquivo 1, quando ele for XLSX (padrão: primeira). |
+| `--aba2 <nome\|número>` | Aba do arquivo 2, quando ele for XLSX (padrão: primeira). |
+| `--todas-abas` | Compara todas as abas de cada arquivo XLSX, com resultado separado por aba. |
+| `--delimitador <caractere>` | Delimitador dos arquivos CSV (`;`, `,`, tab...). Padrão: detecta. |
+| `--encoding <charset>` | Codificação dos arquivos CSV (ex.: `UTF-8`, `ISO-8859-1`). Padrão: detecta. |
+| `--limiar <0-1>` | Similaridade mínima para considerar dois nomes "semelhantes" (padrão: `0.88`). Aceita `88` ou `0,88`. |
+| `--sem-similaridade` | Desliga a busca por nomes parecidos; compara apenas a forma normalizada. |
+| `--mostrar-iguais` | Lista também os nomes idênticos no relatório do terminal, com seus exames e convênios. |
+| `--sem-cabecalho1` | Força a primeira linha do arquivo 1 a ser tratada como dado. |
+| `--sem-cabecalho2` | Força a primeira linha do arquivo 2 a ser tratada como dado. |
+| `--relatorio <arquivo>` | Salva o relatório em `.xlsx`, `.csv`, `.html` ou `.txt`. |
+| `--gerar-exemplos` | Cria `dados/pessoas.csv` e `dados/pessoas.xlsx`. |
+| `--dir-exemplos <pasta>` | Pasta usada por `--gerar-exemplos` (padrão: `dados`). |
+| `-h`, `--ajuda` | Exibe a ajuda completa. |
+| `--gui` | Abre a interface gráfica (também é o padrão quando não há argumentos). |
+| `--converter-pdf <pdf> [xlsx]` | Converte um PDF em XLSX (modo separado; deve ser o primeiro argumento). |
+
+## Como a comparação funciona
+
+1. **Normalização** — cada nome é convertido para maiúsculas, sem acentos, com pontuação trocada
+   por espaço e espaços repetidos removidos:
+   - `José  da Silva` → `JOSE DA SILVA`
+   - `JOSE DA SILVA` → `JOSE DA SILVA`
+
+2. **Comparação exata pela chave normalizada** — nomes com a mesma chave são considerados iguais.
+   Quando a grafia original difere (acento, maiúscula ou espaço), o relatório mostra os dois textos
+   em **“Iguais com grafia diferente”**.
+
+3. **Nomes exclusivos** — quem existe só no arquivo 1 aparece em **“Somente no arquivo 1”**;
+   quem existe só no arquivo 2 aparece em **“Somente no arquivo 2”**.
+
+4. **Nomes semelhantes** — para os nomes que não coincidiram, o programa calcula a similaridade e
+   pareia os melhores pares acima do limiar:
+   - `Lucas Pereira` × `Lucas Pereia` → 98,5%
+   - `Patrícia Gomes` × `Patricia Gomes de Oliveira` → 90,8%
+
+5. **Exames e convênios** — quando os arquivos possuem colunas de exame e convênio/plano (ou
+   categoria), os registros de cada paciente são agrupados. Os conjuntos de exames e de
+   convênios dos dois lados são comparados; diferenças aparecem em
+   **“Exames/Convênios diferentes”** e na coluna **Situação** da aba **Iguais**. Vários exames
+   do mesmo paciente não são tratados como duplicados.
+
+6. **Duplicados** — registros repetidos (mesmo nome, exame e convênio) são listados com todas as
+   linhas.
+
+7. **Abas** — com `--todas-abas` (ou a opção equivalente na janela), cada aba dos arquivos XLSX
+   é comparada separadamente. Abas vazias são ignoradas. As abas são pareadas pelo nome; quando
+   os nomes não coincidem, o pareamento é feito pela ordem. Abas sem par são informadas como aviso
+   e não entram na comparação. Se um dos arquivos for CSV, ele é comparado com cada aba do outro
+   arquivo.
+
+8. **Vários arquivos** — na janela, o **Arquivo 1** é a referência; o Arquivo 2 e os arquivos
+   adicionais são comparados com ele. O seletor **Comparação** reúne os resultados de todos os
+   pares; o relatório exportado usa a comparação selecionada.
+
+### Comparação por abas na janela
+
+![Resultados por aba](docs/interface-abas.png)
+
+As listas **Aba 1** e **Aba 2** são preenchidas automaticamente com as abas do arquivo XLSX
+escolhido. Use os botões **&lt;** e **&gt;** para percorrer as abas e escolher qual será comparada.
+
+Quando **Comparar todas as abas (XLSX)** está marcado, o resultado mostra:
+
+- um seletor **Comparação** com cada par de abas (e, quando há arquivos adicionais, cada par de
+  arquivos), indicando quais têm diferenças;
+- os cartões e as abas de detalhe referentes à aba selecionada;
+- botões de anterior/próximo para navegar entre os resultados das abas;
+- no rodapé, o total de abas comparadas e quantas têm diferenças.
+
+A exportação do relatório usa a **comparação selecionada** no seletor. No console, o relatório
+inclui todas as abas comparadas.
+
+### Busca e filtros por aba
+
+![Filtro na aba de conferência](docs/interface-filtro.png)
+
+Cada aba de resultado — **Iguais**, **Conferência de exames**, **Somente no arquivo 1**,
+**Somente no arquivo 2**, **Semelhantes** e **Duplicados** — tem a barra **Filtrar**:
+
+- digite parte do texto para mostrar apenas as linhas que contêm o termo;
+- escolha a coluna em **Todas as colunas** para restringir cada busca;
+- use o botão **+** para abrir outra caixa de pesquisa ao lado da existente;
+- os filtros são combinados com **E**: a linha precisa atender a todas as caixas;
+- o botão **×** remove uma caixa adicional;
+- quando as caixas não cabem na largura da janela, a faixa **desliza horizontalmente**
+  (barra de rolagem), mantendo todas na mesma linha;
+- a contagem **X de Y** mostra quantas linhas estão visíveis;
+- **Limpar** (ou `Esc` no campo) limpa os filtros da aba; `Esc` limpa apenas a caixa em foco;
+- `Ctrl+F` leva o foco à primeira caixa de pesquisa da aba atual.
+
+O filtro ignora acentos, maiúsculas/minúsculas e pontuação: `torax` encontra `TÓRAX`,
+`ana pau` encontra `Ana Paula` e `nao` encontra `Não`. Por exemplo, `Filtrar: torax` **E**
+`E: sim` mostra somente os exames de tórax já confirmados.
+
+### Coluna de data
+
+Quando o arquivo tem uma coluna de data — cabeçalhos como `Data`, `Data do exame`,
+`Data do atendimento` ou `Dt` —, ela aparece na **última coluna** de todas as abas de resultado:
+
+- **Somente no arquivo 1/2** e **Duplicados**: mostram a data do próprio registro.
+- **Iguais**, **Semelhantes** e **Conferência de exames**: mostram as datas dos dois lados;
+  quando são diferentes, aparecem separadas por ` / ` (por exemplo,
+  `16/10/2026 / 18/10/2026`).
+- `Data de nascimento` e outras datas cadastrais são ignoradas na detecção automática.
+- Se o arquivo não tiver data, a coluna mostra `—`.
+- A exportação **XLSX** e o **HTML** recebem a coluna **Data**, e o **CSV** recebe a última coluna `data`.
+
+## Categorias do relatório
+
+| Categoria | Significado |
+|---|---|
+| Nomes iguais (idênticos) | Mesmo texto (desconsiderando espaços nas pontas). |
+| Iguais com grafia diferente | Mesmo nome após normalização, mas com acento/caixa/espaço diferentes. |
+| Iguais com exames/convênios diferentes | Mesmo paciente, mas com conjunto de exames ou de convênios diferente entre os arquivos. |
+| Somente no arquivo 1 | Nome não encontrado no segundo arquivo. |
+| Somente no arquivo 2 | Nome não encontrado no primeiro arquivo. |
+| Semelhantes | Pares com alta similaridade, possivelmente a mesma pessoa. |
+| Duplicados | Registro repetido (mesmo nome, exame e convênio) dentro do mesmo arquivo. |
+
+## Códigos de saída
+
+| Código | Significado |
+|---|---|
+| `0` | Nenhuma diferença encontrada. |
+| `1` | Diferenças encontradas (exclusivos, grafia diferente, exames/convênios diferentes, semelhantes ou duplicados). |
+| `2` | Erro de uso, leitura ou gravação. |
+
+Exemplo de uso em script:
+
+```bash
+java -jar target/leituracsv.jar a.csv b.csv --relatorio saida.html
+if [ $? -eq 1 ]; then
+  echo "Existem diferenças entre os arquivos"
+fi
+```
+
+## Estrutura do projeto
+
+```text
+src/main/java/org/example/
+├── Main.java                  ponto de entrada (interface gráfica ou console)
+├── Aplicacao.java             fluxo do modo console e códigos de saída
+├── cli/                       leitura dos argumentos e ajuda
+├── gui/                       janela Swing do comparador
+├── servico/                   parâmetros e serviço de comparação compartilhado
+├── leitor/                    leitura de CSV/XLSX e detecção de coluna/codificação
+├── texto/                     normalização e cálculo de similaridade
+├── comparacao/                regras de comparação e modelos do resultado
+├── relatorio/                 relatório no terminal e exportação
+├── pdf/                       conversão de PDF para XLSX
+├── modelo/                    registros, tabelas e tipos de arquivo
+├── exemplos/                  geração dos arquivos de exemplo
+└── excecao/                   erros com mensagens amigáveis
+
+src/main/resources/
+└── exames/exames-conhecidos.txt   nomes de procedimentos usados no vocabulário
+```
+
+## Testes
+
+```powershell
+.\mvnw.cmd test
+```
+
+No Linux/macOS: `./mvnw test`. Também funciona com `mvn test`, se o Maven estiver instalado.
+
+Os testes cobrem normalização, similaridade, leitura de CSV (incluindo BOM e Windows-1252),
+leitura de XLSX, detecção de coluna, tipo de arquivo, comparação entre CSVs, entre planilhas,
+junção de vários pares de comparação, conversão de PDF para XLSX, extração de atendimentos
+SUS/Rx, reconstrução de tabelas por OCR e o fluxo completo da aplicação.
+
+## Segurança
+
+A validação de segurança, as correções aplicadas e os riscos residuais estão
+documentados em [docs/SEGURANCA.md](docs/SEGURANCA.md). Em resumo:
+
+- dependências de execução sem vulnerabilidades conhecidas na base OSV;
+- exportação CSV protegida contra injeção de fórmula;
+- relatório HTML com conteúdo escapado e CSP;
+- cópias temporárias de planilhas apagadas após a leitura e limpeza automática de
+  arquivos abandonados na inicialização;
+- aviso de confirmação ao sair, com alerta quando há comparação em andamento ou
+  resultado aberto;
+- nenhuma execução de comandos, acesso a banco ou envio de dados pela rede.
+
+## Limitações
+
+- Exames e convênios são detectados automaticamente pelos cabeçalhos (`Exame`, `Procedimento`,
+  `Convênio`, `Plano`, `Operadora` ou `Categoria`). Se os arquivos não tiverem esses cabeçalhos,
+  apenas os nomes são comparados. Descrições diferentes para o mesmo procedimento (por exemplo,
+  `TORAX` e `RADIOGRAFIA DE TORAX`) são tratadas como exames distintos.
+- Compara **dois arquivos por execução** (CSV+CSV, XLSX+XLSX ou CSV+XLSX) no modo console. Na
+  janela é possível adicionar mais arquivos, todos comparados com o Arquivo 1.
+- Com `--todas-abas`, as abas são pareadas pelo nome e, depois, pela ordem; abas excedentes são
+  informadas como aviso e não comparadas.
+- Arquivos adicionais na janela usam o tipo pela extensão, a primeira aba e detecção automática da
+  coluna; para configurar uma aba/coluna específica, compare o arquivo como Arquivo 2.
+- A conversão de PDF funciona com **PDFs que contêm texto** e com **PDFs escaneados** via OCR
+  embutido. O OCR pode demorar e introduzir pequenos erros de reconhecimento.
+- A detecção de tabelas em PDF é heurística: tabelas sem linhas, células mescladas ou layouts
+  complexos podem exigir ajuste manual na planilha gerada.
+- A extração de atendimentos SUS/Rx depende do cabeçalho do relatório. Se o layout mudar, o
+  programa pode usar a conversão genérica ou precisar de ajuste nas regras.
+- O delimitador e a codificação informados valem para os dois arquivos CSV; cada planilha tem
+  sua própria aba (`--aba1`/`--aba2`).
+- A busca por semelhantes compara cada nome exclusivo do arquivo 1 com cada nome exclusivo do
+  arquivo 2; em bases muito grandes (dezenas de milhares de nomes exclusivos) essa etapa pode
+  ficar lenta.
+- A “linha” informada para CSV é o número do registro (uma linha lógica); se houver campos entre
+  aspas ocupando várias linhas físicas, o número pode diferir do visual.
+
+## Solução de problemas
+
+**Os acentos aparecem errados no terminal do Windows.** O terminal pode estar usando uma página de
+código diferente da usada pelo Java. Execute `chcp 65001` antes do programa (ou use o terminal do
+IntelliJ IDEA / Windows Terminal). Os relatórios `.html`, `.csv` e `.txt` sempre são gravados em UTF-8.
+
+**A coluna de nomes não foi encontrada.** Informe-a manualmente:
+
+```bash
+java -jar target/leituracsv.jar a.csv b.xlsx --coluna1 "Nome" --coluna2 "Nome Completo"
+```
+
+**A planilha possui várias abas.** Escolha a aba de cada arquivo:
+
+```bash
+java -jar target/leituracsv.jar a.xlsx b.xlsx --aba1 "Funcionários" --aba2 "Cadastro"
+```
+
+**A planilha está aberta no Excel/LibreOffice.** O programa tenta ler uma cópia temporária
+automaticamente, sem alterar o original. Se o aplicativo mantiver um bloqueio que impeça até a
+leitura, feche o arquivo (ou salve uma cópia e compare a cópia).
+
+**O CSV usa outro formato.** Força-se o delimitador e/ou a codificação dos dois CSVs:
+
+```bash
+java -jar target/leituracsv.jar a.csv b.csv --delimitador ";" --encoding ISO-8859-1
+```
+
+**O arquivo não tem extensão .csv/.xlsx.** Informe o tipo explicitamente:
+
+```bash
+java -jar target/leituracsv.jar a.dat b.dat --tipo1 csv --tipo2 csv
+```

@@ -1,0 +1,140 @@
+# Exames conhecidos usados pelo algoritmo de conferência.
+# Extraído de "INFORMAÇÕES GERAIS.csv" (UNIT).
+# Linhas em branco e linhas iniciadas por # são ignoradas.
+
+
+# CRÂNIO E FACE
+RX – Adenoides ou cavum
+RX – Arcos zigomáticos ou malar ou apófises estiloides
+RX – Articulação temporomandibular – bilateral
+RX – Crânio – 3 incidências
+RX – Crânio – 4 incidências
+RX – Incidência adicional de crânio ou face
+RX – Orelha, mastoides ou rochedos – bilateral
+RX – Ossos da face
+RX – Seios da face
+RX – Sela túrcica
+Teleperfil em cefalostato – com traçado
+Teleperfil em cefalostato – sem traçado
+
+# COLUNA VERTEBRAL
+RX – Coluna cervical – 3 incidências
+RX – Coluna cervical – 5 incidências
+RX – Coluna dorsal – 2 incidências
+RX – Coluna dorsal – 4 incidências
+RX – Coluna dorso-lombar para escoliose
+RX – Coluna lombossacra – 3 incidências
+RX – Coluna lombossacra – 5 incidências
+RX – Incidência adicional de coluna
+RX – Sacro-cóccix
+
+# ESQUELETO TORÁCICO E MEMBROS SUPERIORES
+RX – Antebraço
+RX – Articulação acromioclavicular
+RX – Articulação escápulo-umeral (ombro)
+RX – Articulação esternoclavicular
+RX – Braço
+RX – Clavícula
+RX – Costelas – por hemitórax
+RX – Cotovelo
+RX – Esterno
+RX – Incidência adicional de membro superior
+RX – Mão ou quirodáctilo
+RX – Mãos e punhos para idade óssea
+RX – Omoplata ou escápula
+RX – Punho
+
+# BACIA E MEMBROS INFERIORES
+RX – Articulação coxofemoral (quadril)
+RX – Articulação tibiotársica (tornozelo)
+RX – Articulações sacroilíacas
+RX – Bacia
+RX – Calcâneo
+RX – Coxa
+RX – Incidência adicional de membro inferior
+RX – Joelho
+RX – Panorâmica dos membros inferiores
+RX – Patela
+RX – Pé ou pododáctilo
+RX – Perna
+
+# TÓRAX
+RX – Laringe ou hipofaringe ou pescoço (partes moles)
+RX – Tórax – 1 incidência
+RX – Tórax – 2 incidências
+RX – Tórax – 3 incidências
+RX – Tórax – 4 incidências
+
+# SISTEMA URINÁRIO
+RX – Pênis
+Pielografia ascendente
+Tomografia renal sem contraste
+Uretrocistografia de adulto
+Uretrocistografia de criança (até 12 anos)
+Urografia venosa com bexiga pré e pós-miccional
+Urografia venosa com nefrotomografia
+Urografia venosa minutada 1-2-3
+
+# OUTROS EXAMES
+RX – Abdome agudo
+RX – Abdome simples
+RX – Esqueleto (incidências básicas de: crânio, coluna, bacia e membros)
+
+# CARDIOLOGIA E EXAMES PERIÓDICOS
+TESTE ERGOMÉTRICO
+ECG (ELETROCARDIOGRAMA)
+MAPA
+HOLTER
+EXAMES PERIÓDICOS DE RAIO X E ECG
+
+# OFTALMOLOGIA
+ACUIDADE VISUAL
+REFRAÇÃO
+TONOMETRIA
+MAPEAMENTO DE RETINA
+CURVA TENCIONAL DIÁRIA
+
+# GINECOLOGIA
+LÂMINA (CITOLOGIA EM MEIO LÍQUIDO)
+COLPOSCOPIA
+CAPTURA HÍBRIDA PARA HPV ALTO E BAIXO RISCO
+GENOTIPAGEM POR PCR EM TEMPO REAL
+MULTIPLEX-DST PCR
+
+# ULTRASSOM E ECOCARDIOGRAMA
+ULTRASSOM
+ABDÔMEN TOTAL
+MAMAS
+ECOCARDIOGRAMA
+
+# NUTRIÇÃO
+EXAME DE BIOIMPEDÂNCIA
+
+# PSICOLOGIA
+AVALIAÇÃO EM PSICODIAGNÓSTICO
+AVALIAÇÃO NEUROPSICOLÓGICA
+
+# ODONTOLOGIA
+ATENDIMENTO ODONTOLÓGICO
+LIMPEZA
+RESTAURAÇÃO
+TRATAMENTO DE CANAL
+EXTRAÇÃO
+APLICAÇÃO DE FLÚOR
+FRENECTOMIA
+COROA
+PRÓTESE
+PERIODONTIA
+ENDODONTIA
+APARELHO MÓVEL
+CLAREAMENTO
+ULOTOMIA E ILECTOMIA
+RX ODONTOLÓGICO
+
+# FISIOTERAPIA
+FISIOTERAPIA ORTOPÉDICA
+FISIOTERAPIA NEUROFUNCIONAL
+FISIOTERAPIA RESPIRATÓRIA
+
+# RADIOLOGIA GERAL
+RADIOGRAFIA GERAL

@@ -1,0 +1,19 @@
+package org.example.pdf;
+
+/**
+ * Formatos de relatório de atendimentos reconhecidos automaticamente.
+ */
+public enum FormatoAtendimento {
+    SUS("SUS"),
+    RX("RX");
+
+    private final String rotulo;
+
+    FormatoAtendimento(String rotulo) {
+        this.rotulo = rotulo;
+    }
+
+    public String rotulo() {
+        return rotulo;
+    }
+}

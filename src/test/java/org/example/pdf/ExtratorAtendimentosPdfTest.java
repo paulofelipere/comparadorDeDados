@@ -1,0 +1,161 @@
+package org.example.pdf;
+
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ExtratorAtendimentosPdfTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void reconheceRelatorioSusESeparaPacienteExameConvenio() throws IOException {
+        Path pdf = tempDir.resolve("sus.pdf");
+        Path xlsx = tempDir.resolve("sus.xlsx");
+        criarPdfSus(pdf);
+
+        assertEquals(FormatoAtendimento.SUS, ExtratorAtendimentosPdf.detectar(pdf).orElseThrow());
+
+        ResultadoConversao resultado = ConversorPdfXlsx.converter(pdf, xlsx);
+
+        assertEquals(1, resultado.abas());
+        assertEquals(2, resultado.linhas());
+
+        try (InputStream entrada = Files.newInputStream(xlsx);
+             XSSFWorkbook livro = new XSSFWorkbook(entrada)) {
+            Sheet folha = livro.getSheet("Atendimentos");
+            assertNotNull(folha);
+            assertEquals("Paciente", texto(folha, 0, 0));
+            assertEquals("Exame", texto(folha, 0, 1));
+            assertEquals("Convenio", texto(folha, 0, 2));
+
+            assertEquals("ANA PAULA SOUZA", texto(folha, 1, 0));
+            assertEquals("HOLTER 24 HORAS", texto(folha, 1, 1));
+            assertEquals("SUS", texto(folha, 1, 2));
+            assertEquals("133", texto(folha, 1, 4));
+
+            assertEquals("BRUNO CARVALHO", texto(folha, 2, 0));
+            assertEquals("RADIOGRAFIA DE COLUNA LOMBAR", texto(folha, 2, 1));
+            assertEquals("SUS", texto(folha, 2, 2));
+        }
+    }
+
+    @Test
+    void reconheceRelatorioRxESeparaColunas() throws IOException {
+        Path pdf = tempDir.resolve("rx.pdf");
+        Path xlsx = tempDir.resolve("rx.xlsx");
+        criarPdfRx(pdf);
+
+        assertEquals(FormatoAtendimento.RX, ExtratorAtendimentosPdf.detectar(pdf).orElseThrow());
+
+        ResultadoConversao resultado = ConversorPdfXlsx.converter(pdf, xlsx);
+
+        assertEquals(1, resultado.abas());
+        assertEquals(2, resultado.linhas());
+
+        try (InputStream entrada = Files.newInputStream(xlsx);
+             XSSFWorkbook livro = new XSSFWorkbook(entrada)) {
+            Sheet folha = livro.getSheet("Atendimentos");
+            assertNotNull(folha);
+            assertEquals("Paciente", texto(folha, 0, 0));
+            assertEquals("Exame", texto(folha, 0, 1));
+            assertEquals("Convenio", texto(folha, 0, 2));
+            assertEquals("Data", texto(folha, 0, 3));
+
+            assertEquals("CARLOS ALARCON SILVA CONCEICAO", texto(folha, 1, 0));
+            assertEquals("TORAX", texto(folha, 1, 1));
+            assertEquals("DX", texto(folha, 1, 2));
+            assertEquals("08/06/2026", texto(folha, 1, 3));
+
+            assertEquals("JUSCILENE SANTOS BARBOSA", texto(folha, 2, 0));
+            assertEquals("COLUNA LOMBAR", texto(folha, 2, 1));
+            assertEquals("2", texto(folha, 2, 4));
+        }
+    }
+
+    private static void criarPdfSus(Path destino) throws IOException {
+        try (PDDocument documento = new PDDocument()) {
+            PDPage pagina = new PDPage();
+            documento.addPage(pagina);
+            try (PDPageContentStream conteudo = new PDPageContentStream(documento, pagina)) {
+                escrever(conteudo, 50, 720, "Recepção de Exames");
+                escrever(conteudo, 50, 700, "Agrupamento = Usuário e Exame");
+                escrever(conteudo, 50, 680, "Exame/Procedimento Quantidade");
+                escrever(conteudo, 50, 650, "133 - ANA PAULA SOUZA  1");
+                escrever(conteudo, 70, 630, "251 - HOLTER 24 HORAS  1");
+                escrever(conteudo, 50, 600, "832 - BRUNO CARVALHO  1");
+                escrever(conteudo, 70, 580, "110 - RADIOGRAFIA DE COLUNA LOMBAR  1");
+            }
+            documento.save(destino.toFile());
+        }
+    }
+
+    private static void criarPdfRx(Path destino) throws IOException {
+        try (PDDocument documento = new PDDocument()) {
+            PDPage pagina = new PDPage();
+            documento.addPage(pagina);
+
+            float[] colunas = {30, 90, 300, 420, 520, 600};
+            String[][] dados = {
+                    {"No", "NOME DO PACIENTE", "EXAME", "DATA REALIZACAO", "CONVENIO"},
+                    {"1", "CARLOS ALARCON SILVA CONCEICAO", "TORAX", "08/06/2026", "DX"},
+                    {"2", "JUSCILENE SANTOS BARBOSA", "COLUNA LOMBAR", "08/06/2026", "DX"}
+            };
+
+            try (PDPageContentStream conteudo = new PDPageContentStream(documento, pagina)) {
+                float topo = 720;
+                float base = topo - (dados.length * 30);
+                for (int linha = 0; linha <= dados.length; linha++) {
+                    float y = topo - (linha * 30);
+                    conteudo.moveTo(colunas[0], y);
+                    conteudo.lineTo(colunas[colunas.length - 1], y);
+                    conteudo.stroke();
+                }
+                for (float x : colunas) {
+                    conteudo.moveTo(x, base);
+                    conteudo.lineTo(x, topo);
+                    conteudo.stroke();
+                }
+                for (int linha = 0; linha < dados.length; linha++) {
+                    for (int coluna = 0; coluna < dados[linha].length; coluna++) {
+                        escrever(conteudo, colunas[coluna] + 4,
+                                topo - (linha * 30) - 18, dados[linha][coluna]);
+                    }
+                }
+            }
+            documento.save(destino.toFile());
+        }
+    }
+
+    private static void escrever(PDPageContentStream conteudo, float x, float y, String texto)
+            throws IOException {
+        conteudo.beginText();
+        conteudo.setFont(PDType1Font.HELVETICA, 9);
+        conteudo.newLineAtOffset(x, y);
+        conteudo.showText(texto);
+        conteudo.endText();
+    }
+
+    private static String texto(Sheet folha, int linha, int coluna) {
+        if (folha.getRow(linha) == null || folha.getRow(linha).getCell(coluna) == null) {
+            return null;
+        }
+        return folha.getRow(linha).getCell(coluna).getStringCellValue();
+    }
+}
