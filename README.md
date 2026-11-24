@@ -162,12 +162,29 @@ coluna específica de um arquivo adicional, compare-o como **Arquivo 2** em uma 
 
 Depois de comparar dois arquivos, clique em **Congelar resultado**. O programa cria uma base
 consolidada com a **união** dos registros comparados (paciente/exame/convênio/data, sem duplicar
-o mesmo registro) e mostra o painel **Resultado congelado: N registro(s)**.
+o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro(s)**.
 
 - **Comparar novo arquivo...** escolhe um terceiro arquivo (CSV/XLSX, primeira aba) e compara
   esse arquivo com a base congelada.
 - O resultado anterior continua no seletor **Comparação**; a nova comparação aparece como
   **Resultado anterior x nome-do-arquivo**.
+- A aba **Inconsistências** é aberta automaticamente e reúne, em uma única lista, tudo que
+  precisa de conferência: **Exames diferentes**, **Convênios diferentes**, **Só no resultado
+  anterior**, **Só no novo arquivo**, **Semelhantes** e **Duplicados**. As colunas mostram o
+  motivo e os dados lado a lado (**anterior** × **novo**).
+- A aba **Consolidado** junta os dados dos três arquivos em uma linha por paciente:
+  **Nome**, **Exames**, **Convênio 1..N** e **Data 1..N**. Cada arquivo tem sua própria
+  coluna de convênio e de data, na ordem dos arquivos (primeiro, segundo e novo); se um
+  arquivo tiver mais de um convênio/data para o paciente, os valores são separados por `;`.
+  Datas equivalentes em formatos diferentes (`19/10/2026` e `10/19/26`) são normalizadas
+  para `dd/MM/yyyy`, mas continuam aparecendo na coluna de cada arquivo. A coluna **Data**
+  de um arquivo só é exibida quando ele possui pelo menos uma data preenchida; as colunas
+  visíveis são numeradas em sequência (**Data 1**, **Data 2**...). Nomes com pequenos erros
+  de grafia (uma letra trocada, faltando ou sobrando, ou partículas repetidas) são agrupados
+  como o mesmo paciente.
+- Os cartões de resumo passam a usar os nomes **Nomes iguais**, **Só no anterior** e
+  **Só no novo**, deixando claro o que pertence ao resultado congelado e o que veio do novo
+  arquivo.
 - É possível adicionar outros arquivos; cada um é comparado com a mesma base e as comparações
   anteriores são preservadas no seletor.
 - **Congelar resultado** novamente atualiza a base, incluindo todos os arquivos já comparados.
@@ -176,11 +193,13 @@ o mesmo registro) e mostra o painel **Resultado congelado: N registro(s)**.
 - **Descongelar** descarta a base congelada.
 - O relatório exportado corresponde à **comparação selecionada** no seletor — por exemplo, a
   comparação do novo arquivo com o resultado anterior.
-- Se o novo arquivo não tiver coluna de exame (por exemplo, só paciente e data), a conferência
-  de exames fica vazia e o rodapé avisa que a conferência não se aplica; a comparação de nomes
-  continua nas abas **Iguais**, **Somente** e **Semelhantes**.
+- Se um dos arquivos não tiver coluna de exame ou de convênio, esse campo **não é comparado** e
+  não gera falsas diferenças em todos os registros. O rodapé avisa quais campos ficaram fora da
+  comparação e a aba de conferência aparece como **indisponível** quando não há exames.
 
-![Novo arquivo comparado ao resultado anterior](docs/interface-congelado-novo.png)
+![Inconsistências ao comparar o novo arquivo com o resultado anterior](docs/interface-inconsistencias.png)
+
+![Dados consolidados dos três arquivos](docs/interface-consolidado.png)
 
 ### Conferência de exames
 

@@ -37,6 +37,17 @@ class SituacaoNomeTest {
     }
 
     @Test
+    void ignoraCampoNaoComparavel() {
+        NomeIgual apenasExames = igual(
+                "Ana Paula", "Ana Paula", List.of("HEMOGRAMA"), List.of("RX TORAX"),
+                List.of("SUS"), List.of("SUS"));
+
+        assertEquals("Idêntico", SituacaoNome.descrever(apenasExames, false, true));
+        assertEquals("Exames diferentes", SituacaoNome.descrever(apenasExames, true, false));
+        assertEquals("Exames diferentes", SituacaoNome.descrever(apenasExames, true, true));
+    }
+
+    @Test
     void ignoraMaiusculasEPontuacaoNaComparacaoDosConjuntos() {
         assertEquals("Idêntico", SituacaoNome.descrever(igual(
                 "Ana Paula", "Ana Paula",

@@ -10,13 +10,22 @@ public final class SituacaoNome {
     }
 
     public static String descrever(NomeIgual igual) {
+        return descrever(igual, true, true);
+    }
+
+    public static String descrever(NomeIgual igual, ResultadoComparacao resultado) {
+        return descrever(igual, resultado.examesComparaveis(), resultado.conveniosComparaveis());
+    }
+
+    public static String descrever(NomeIgual igual, boolean compararExames,
+                                   boolean compararConvenios) {
         if (igual == null) {
             return "";
         }
 
         boolean grafia = igual.grafiaDiferente();
-        boolean exames = igual.examesDiferentes();
-        boolean convenios = igual.conveniosDiferentes();
+        boolean exames = igual.examesDiferentes(compararExames);
+        boolean convenios = igual.conveniosDiferentes(compararConvenios);
 
         if (!grafia && !exames && !convenios) {
             return "Idêntico";

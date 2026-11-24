@@ -53,17 +53,29 @@ public record NomeIgual(
     }
 
     public boolean dadosDiferentes() {
-        return examesDiferentes() || conveniosDiferentes();
+        return dadosDiferentes(true, true);
+    }
+
+    public boolean dadosDiferentes(boolean compararExames, boolean compararConvenios) {
+        return examesDiferentes(compararExames) || conveniosDiferentes(compararConvenios);
     }
 
     /** Indica que o conjunto de exames de um lado não coincide com o do outro. */
     public boolean examesDiferentes() {
-        return !chaves(exames1).equals(chaves(exames2));
+        return examesDiferentes(true);
+    }
+
+    public boolean examesDiferentes(boolean comparar) {
+        return comparar && !chaves(exames1).equals(chaves(exames2));
     }
 
     /** Indica que o conjunto de convênios de um lado não coincide com o do outro. */
     public boolean conveniosDiferentes() {
-        return !chaves(convenios1).equals(chaves(convenios2));
+        return conveniosDiferentes(true);
+    }
+
+    public boolean conveniosDiferentes(boolean comparar) {
+        return comparar && !chaves(convenios1).equals(chaves(convenios2));
     }
 
     public String exames1Texto() {

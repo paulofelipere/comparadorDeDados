@@ -33,6 +33,18 @@ public record FonteNomes(
                 .count();
     }
 
+    /** Há pelo menos um registro com exame preenchido nesta origem? */
+    public boolean possuiExames() {
+        return registros.stream()
+                .anyMatch(registro -> registro.exame() != null && !registro.exame().isBlank());
+    }
+
+    /** Há pelo menos um registro com convênio preenchido nesta origem? */
+    public boolean possuiConvenios() {
+        return registros.stream()
+                .anyMatch(registro -> registro.convenio() != null && !registro.convenio().isBlank());
+    }
+
     /** Agrupa os registros pela forma normalizada do nome, preservando a ordem de leitura. */
     public Map<String, List<RegistroNome>> agrupados() {
         return registros.stream()

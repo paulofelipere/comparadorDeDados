@@ -5,8 +5,11 @@ import org.example.comparacao.ComparacaoAcumulada;
 import org.example.comparacao.ComparadorNomes;
 import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
+import org.example.comparacao.ConsolidadoNomes;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
+import org.example.comparacao.NomeIgual;
+import org.example.comparacao.ParSemelhante;
 import org.example.comparacao.ResultadoComparacao;
 import org.example.comparacao.SituacaoNome;
 import org.example.excecao.LeituraException;
@@ -14,6 +17,7 @@ import org.example.leitor.DetectorColuna;
 import org.example.leitor.LeitorCsv;
 import org.example.leitor.LeitorXlsx;
 import org.example.modelo.FonteNomes;
+import org.example.modelo.RegistroNome;
 import org.example.modelo.TipoArquivo;
 import org.example.relatorio.ExportadorRelatorio;
 import org.example.servico.ParametrosComparacao;
@@ -195,6 +199,7 @@ public final class JanelaComparador extends JFrame {
     private final JLabel rotuloDetalhes = new JLabel("As colunas de nomes são detectadas automaticamente.");
     private final JLabel rotuloStatus = new JLabel("Pronto.");
     private final JLabel[] valoresResumo = new JLabel[8];
+    private final JLabel[] titulosResumo = new JLabel[8];
     private final JProgressBar progresso = new JProgressBar();
     private final JTabbedPane abas = new JTabbedPane();
     private final JComboBox<String> comboAbasResultado = new JComboBox<>();
@@ -619,7 +624,8 @@ public final class JanelaComparador extends JFrame {
         };
         for (int i = 0; i < valoresResumo.length; i++) {
             valoresResumo[i] = new JLabel("—");
-            cartoes.add(criarCartao(titulos[i], valoresResumo[i]));
+            titulosResumo[i] = new JLabel(titulos[i]);
+            cartoes.add(criarCartao(titulosResumo[i], valoresResumo[i]));
         }
         cartoes.setAlignmentX(Component.LEFT_ALIGNMENT);
         cartoes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
@@ -642,7 +648,7 @@ public final class JanelaComparador extends JFrame {
         return cabecalho;
     }
 
-    private JPanel criarCartao(String titulo, JLabel valor) {
+    private JPanel criarCartao(JLabel rotulo, JLabel valor) {
         JPanel cartao = new JPanel(new BorderLayout(0, 2));
         cartao.setBackground(Color.WHITE);
         cartao.setBorder(BorderFactory.createCompoundBorder(
@@ -650,7 +656,6 @@ public final class JanelaComparador extends JFrame {
                 BorderFactory.createEmptyBorder(8, 10, 8, 10)));
         valor.setFont(valor.getFont().deriveFont(Font.BOLD, 20f));
         valor.setHorizontalAlignment(SwingConstants.LEFT);
-        JLabel rotulo = new JLabel(titulo);
         rotulo.setFont(rotulo.getFont().deriveFont(11f));
         rotulo.setForeground(TEXTO_SUAVE);
         cartao.add(valor, BorderLayout.NORTH);
@@ -1013,7 +1018,7 @@ public final class JanelaComparador extends JFrame {
                     + " x " + rotuloOrigem(resultado.origem2()));
         }
         atualizarPainelCongelado();
-        rotuloStatus.setText("Resultado congelado: " + baseCongelada.totalRegistros()
+        rotuloStatus.setText("Resultado anterior congelado: " + baseCongelada.totalRegistros()
                 + " registro(s). Use \"Comparar novo arquivo...\" para conferir outro arquivo.");
     }
 
@@ -1031,8 +1036,8 @@ public final class JanelaComparador extends JFrame {
         boolean ativo = baseCongelada != null;
         painelCongelado.setVisible(ativo);
         if (ativo) {
-            rotuloCongelado.setText("Resultado congelado: " + baseCongelada.totalRegistros()
-                    + " registro(s)");
+            rotuloCongelado.setText("Resultado anterior (congelado): "
+                    + baseCongelada.totalRegistros() + " registro(s)");
             botaoCompararCongelado.setEnabled(true);
             botaoDescongelar.setEnabled(true);
         } else {
@@ -1407,10 +1412,14 @@ public final class JanelaComparador extends JFrame {
                     + comparacao.comparacoesComDiferencas() + " com diferenças.";
         }
         boolean semExames = comparacao.resultados().stream()
-                .anyMatch(resultado -> !ConferenciaExames.possuiExames(resultado.origem1())
-                        || !ConferenciaExames.possuiExames(resultado.origem2()));
+                .anyMatch(resultado -> !resultado.examesComparaveis());
         if (semExames) {
-            status += " • Conferência de exames indisponível: um dos arquivos não possui exames.";
+            status += " • Exames não comparados: um dos arquivos não possui exames.";
+        }
+        boolean semConvenios = comparacao.resultados().stream()
+                .anyMatch(resultado -> !resultado.conveniosComparaveis());
+        if (semConvenios) {
+            status += " • Convênios não comparados: um dos arquivos não possui convênios.";
         }
         if (!comparacao.avisos().isEmpty()) {
             status += " • " + comparacao.avisos().size() + " aviso(s)";
@@ -1438,6 +1447,8 @@ public final class JanelaComparador extends JFrame {
 
     private void exibirResultado(ResultadoComparacao resultado) {
         resultadoAtual = resultado;
+        boolean anterior = comparacaoComResultadoAnterior(resultado);
+        atualizarTitulosResumo(anterior, resultado);
 
         valoresResumo[0].setText(String.valueOf(resultado.quantidadeIguais()));
         valoresResumo[1].setText(String.valueOf(resultado.quantidadeIguaisComGrafiaDiferente()));
@@ -1448,16 +1459,84 @@ public final class JanelaComparador extends JFrame {
         valoresResumo[6].setText(String.valueOf(resultado.duplicados1().size()));
         valoresResumo[7].setText(String.valueOf(resultado.duplicados2().size()));
 
-        rotuloDetalhes.setText("Arquivo 1 (" + resultado.origem1().tipo().rotulo() + "): "
-                + resultado.origem1().coluna() + " • " + resultado.origem1().totalRegistros()
-                + " registro(s)   |   Arquivo 2 (" + resultado.origem2().tipo().rotulo() + "): "
-                + resultado.origem2().coluna() + " • " + resultado.origem2().totalRegistros() + " registro(s)");
-        rotuloDetalhes.setToolTipText("Aba 1: " + valorOuPadrao(resultado.origem1().local())
-                + " | Aba 2: " + valorOuPadrao(resultado.origem2().local()));
+        if (anterior) {
+            rotuloDetalhes.setText("Resultado anterior (congelado): "
+                    + resultado.origem1().totalRegistros() + " registro(s)"
+                    + "   |   Novo arquivo (" + resultado.origem2().tipo().rotulo() + "): "
+                    + resultado.origem2().coluna() + " • "
+                    + resultado.origem2().totalRegistros() + " registro(s)");
+            rotuloDetalhes.setToolTipText("Resultado anterior: união dos registros dos arquivos "
+                    + "congelados. | Aba do novo arquivo: "
+                    + valorOuPadrao(resultado.origem2().local()));
+        } else {
+            rotuloDetalhes.setText("Arquivo 1 (" + resultado.origem1().tipo().rotulo() + "): "
+                    + resultado.origem1().coluna() + " • " + resultado.origem1().totalRegistros()
+                    + " registro(s)   |   Arquivo 2 (" + resultado.origem2().tipo().rotulo() + "): "
+                    + resultado.origem2().coluna() + " • "
+                    + resultado.origem2().totalRegistros() + " registro(s)");
+            rotuloDetalhes.setToolTipText("Aba 1: " + valorOuPadrao(resultado.origem1().local())
+                    + " | Aba 2: " + valorOuPadrao(resultado.origem2().local()));
+        }
 
         preencherAbas(resultado);
         setTitle(TITULO + " — " + nomeArquivo(resultado.origem1())
                 + " x " + nomeArquivo(resultado.origem2()));
+    }
+
+    /** O resultado selecionado compara o novo arquivo com a base congelada? */
+    private boolean comparacaoComResultadoAnterior(ResultadoComparacao resultado) {
+        return baseCongelada != null && resultado.origem1() == baseCongelada;
+    }
+
+    private void atualizarTitulosResumo(boolean anterior, ResultadoComparacao resultado) {
+        boolean compararExames = resultado.examesComparaveis();
+        boolean compararConvenios = resultado.conveniosComparaveis();
+
+        titulosResumo[0].setText(anterior ? "Nomes iguais" : "Iguais");
+        titulosResumo[1].setText("Grafia diferente");
+        if (!anterior) {
+            titulosResumo[2].setText("Dados diferentes");
+        } else if (compararExames && compararConvenios) {
+            titulosResumo[2].setText("Exames/conv. dif.");
+        } else if (compararExames) {
+            titulosResumo[2].setText("Exames dif.");
+        } else if (compararConvenios) {
+            titulosResumo[2].setText("Convênios dif.");
+        } else {
+            titulosResumo[2].setText("Dados diferentes");
+        }
+        titulosResumo[3].setText(anterior ? "Só no anterior" : "Só no arq. 1");
+        titulosResumo[4].setText(anterior ? "Só no novo" : "Só no arq. 2");
+        titulosResumo[5].setText("Semelhantes");
+        titulosResumo[6].setText(anterior ? "Duplic. anterior" : "Duplic. 1");
+        titulosResumo[7].setText(anterior ? "Duplic. novo" : "Duplic. 2");
+
+        if (!anterior) {
+            titulosResumo[2].setToolTipText(null);
+        } else if (compararExames && compararConvenios) {
+            titulosResumo[2].setToolTipText(
+                    "Nomes iguais com exames e/ou convênios diferentes.");
+        } else if (compararExames) {
+            titulosResumo[2].setToolTipText("Nomes iguais com exames diferentes. "
+                    + "Convênios não comparados: um dos arquivos não possui convênios.");
+        } else if (compararConvenios) {
+            titulosResumo[2].setToolTipText("Nomes iguais com convênios diferentes. "
+                    + "Exames não comparados: um dos arquivos não possui exames.");
+        } else {
+            titulosResumo[2].setToolTipText("Um dos arquivos não possui exames nem convênios.");
+        }
+        titulosResumo[3].setToolTipText(anterior
+                ? "Registros que estão no resultado anterior e não estão no novo arquivo."
+                : null);
+        titulosResumo[4].setToolTipText(anterior
+                ? "Registros que estão no novo arquivo e não estavam no resultado anterior."
+                : null);
+        titulosResumo[6].setToolTipText(anterior
+                ? "Registros repetidos no resultado anterior."
+                : null);
+        titulosResumo[7].setToolTipText(anterior
+                ? "Registros repetidos no novo arquivo."
+                : null);
     }
 
     private static String nomeArquivo(FonteNomes fonte) {
@@ -1484,18 +1563,42 @@ public final class JanelaComparador extends JFrame {
         abas.removeAll();
         filtrosPorPainel.clear();
 
+        boolean anterior = comparacaoComResultadoAnterior(resultado);
+        boolean compararExames = resultado.examesComparaveis();
+        boolean compararConvenios = resultado.conveniosComparaveis();
+        List<Object[]> inconsistencias = anterior
+                ? linhasInconsistencias(resultado, compararExames, compararConvenios)
+                : List.of();
+
+        if (anterior) {
+            abas.addTab("Inconsistências (" + inconsistencias.size() + ")", criarTabela(
+                    new String[]{"Motivo", "Nome (anterior)", "Linha", "Exames (anterior)",
+                            "Convênios (anterior)", "Nome (novo)", "Linha", "Exames (novo)",
+                            "Convênios (novo)", "Data"},
+                    new Class<?>[]{String.class, String.class, Integer.class, String.class,
+                            String.class, String.class, Integer.class, String.class, String.class,
+                            String.class},
+                    inconsistencias, new int[]{220, 180, 55, 180, 120, 180, 55, 180, 120, 120}));
+
+            adicionarAbaConsolidado(resultado);
+        }
+
         List<Object[]> iguais = resultado.iguais().stream()
                 .map(igual -> new Object[]{
                         igual.nome1(), igual.linha1(),
                         lista(igual.exames1()), lista(igual.convenios1()),
                         igual.nome2(), igual.linha2(),
                         lista(igual.exames2()), lista(igual.convenios2()),
-                        SituacaoNome.descrever(igual),
+                        SituacaoNome.descrever(igual, compararExames, compararConvenios),
                         dataComparacao(igual.datas1(), igual.datas2())})
                 .toList();
         abas.addTab("Iguais (" + iguais.size() + ")", criarTabela(
-                new String[]{"Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
-                        "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Situação", "Data"},
+                new String[]{anterior ? "Nome (anterior)" : "Nome no arquivo 1", "Linha",
+                        anterior ? "Exames (anterior)" : "Exames 1",
+                        anterior ? "Convênios (anterior)" : "Convênios 1",
+                        anterior ? "Nome (novo)" : "Nome no arquivo 2", "Linha",
+                        anterior ? "Exames (novo)" : "Exames 2",
+                        anterior ? "Convênios (novo)" : "Convênios 2", "Situação", "Data"},
                 new Class<?>[]{String.class, Integer.class, String.class, String.class,
                         String.class, Integer.class, String.class, String.class, String.class,
                         String.class},
@@ -1506,7 +1609,10 @@ public final class JanelaComparador extends JFrame {
                         conferencia.paciente(), conferencia.exame(),
                         conferencia.feitoTexto(), conferencia.motivo(), conferencia.dataTexto()})
                 .toList();
-        abas.addTab("Conferência de exames (" + conferencias.size() + ")", criarTabela(
+        String tituloConferencia = resultado.examesComparaveis()
+                ? "Conferência de exames (" + conferencias.size() + ")"
+                : "Conferência (indisponível)";
+        abas.addTab(tituloConferencia, criarTabela(
                 new String[]{"Nome", "Exame", "Feito", "Motivo", "Data"},
                 new Class<?>[]{String.class, String.class, String.class, String.class,
                         String.class},
@@ -1516,7 +1622,8 @@ public final class JanelaComparador extends JFrame {
                 .map(registro -> new Object[]{registro.linha(), registro.original(),
                         registro.exame(), registro.convenio(), Datas.ouTraco(registro.data())})
                 .toList();
-        abas.addTab("Somente no arquivo 1 (" + somente1.size() + ")", criarTabela(
+        abas.addTab((anterior ? "Só no anterior ("
+                : "Somente no arquivo 1 (") + somente1.size() + ")", criarTabela(
                 new String[]{"Linha", "Nome", "Exame", "Convênio", "Data"},
                 new Class<?>[]{Integer.class, String.class, String.class, String.class,
                         String.class},
@@ -1526,7 +1633,8 @@ public final class JanelaComparador extends JFrame {
                 .map(registro -> new Object[]{registro.linha(), registro.original(),
                         registro.exame(), registro.convenio(), Datas.ouTraco(registro.data())})
                 .toList();
-        abas.addTab("Somente no arquivo 2 (" + somente2.size() + ")", criarTabela(
+        abas.addTab((anterior ? "Só no novo ("
+                : "Somente no arquivo 2 (") + somente2.size() + ")", criarTabela(
                 new String[]{"Linha", "Nome", "Exame", "Convênio", "Data"},
                 new Class<?>[]{Integer.class, String.class, String.class, String.class,
                         String.class},
@@ -1540,8 +1648,12 @@ public final class JanelaComparador extends JFrame {
                         dataComparacao(par.datas1(), par.datas2())})
                 .toList();
         abas.addTab("Semelhantes (" + semelhantes.size() + ")", criarTabela(
-                new String[]{"Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
-                        "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Similaridade",
+                new String[]{anterior ? "Nome (anterior)" : "Nome no arquivo 1", "Linha",
+                        anterior ? "Exames (anterior)" : "Exames 1",
+                        anterior ? "Convênios (anterior)" : "Convênios 1",
+                        anterior ? "Nome (novo)" : "Nome no arquivo 2", "Linha",
+                        anterior ? "Exames (novo)" : "Exames 2",
+                        anterior ? "Convênios (novo)" : "Convênios 2", "Similaridade",
                         "Data"},
                 new Class<?>[]{String.class, Integer.class, String.class, String.class,
                         String.class, Integer.class, String.class, String.class, String.class,
@@ -1550,12 +1662,14 @@ public final class JanelaComparador extends JFrame {
 
         List<Object[]> duplicados = new ArrayList<>();
         for (Duplicado duplicado : resultado.duplicados1()) {
-            duplicados.add(new Object[]{"Arquivo 1", duplicado.nome(),
+            duplicados.add(new Object[]{
+                    anterior ? "Resultado anterior" : "Arquivo 1", duplicado.nome(),
                     duplicado.exame(), duplicado.convenio(), linhas(duplicado.linhas()),
                     Datas.ouTraco(duplicado.datas())});
         }
         for (Duplicado duplicado : resultado.duplicados2()) {
-            duplicados.add(new Object[]{"Arquivo 2", duplicado.nome(),
+            duplicados.add(new Object[]{
+                    anterior ? "Novo arquivo" : "Arquivo 2", duplicado.nome(),
                     duplicado.exame(), duplicado.convenio(), linhas(duplicado.linhas()),
                     Datas.ouTraco(duplicado.datas())});
         }
@@ -1565,11 +1679,169 @@ public final class JanelaComparador extends JFrame {
                         String.class, String.class},
                 duplicados, new int[]{80, 260, 230, 90, 120, 120}));
 
-        abas.setSelectedIndex(0);
+        abas.setSelectedIndex(anterior
+                ? (inconsistencias.isEmpty() ? 1 : 0)
+                : 0);
+    }
+
+    /**
+     * Aba com todos os pacientes e dados reunidos do resultado anterior e do novo
+     * arquivo. Convênios e datas são distribuídos em colunas separadas.
+     */
+    private void adicionarAbaConsolidado(ResultadoComparacao resultado) {
+        List<FonteNomes> fontes = fontesConsolidado(resultado);
+        ConsolidadoNomes consolidado = ConsolidadoNomes.consolidar(
+                fontes.toArray(FonteNomes[]::new));
+        int origens = consolidado.origens();
+        List<Integer> origensComData = consolidado.origensComData();
+
+        String[] colunas = new String[2 + origens + origensComData.size()];
+        colunas[0] = "Nome";
+        colunas[1] = "Exames";
+        int posicao = 2;
+        for (int i = 1; i <= origens; i++) {
+            colunas[posicao++] = "Convênio " + i;
+        }
+        int numeroData = 1;
+        for (int indice : origensComData) {
+            colunas[posicao++] = "Data " + numeroData++;
+        }
+
+        Class<?>[] tipos = new Class<?>[colunas.length];
+        for (int i = 0; i < tipos.length; i++) {
+            tipos[i] = String.class;
+        }
+
+        int[] larguras = new int[colunas.length];
+        larguras[0] = 220;
+        larguras[1] = 360;
+        for (int i = 2; i < 2 + origens; i++) {
+            larguras[i] = 130;
+        }
+        for (int i = 2 + origens; i < larguras.length; i++) {
+            larguras[i] = 110;
+        }
+
+        List<Object[]> linhas = new ArrayList<>(consolidado.linhas().size());
+        for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
+            Object[] valores = new Object[colunas.length];
+            valores[0] = linha.nome();
+            valores[1] = linha.exames();
+            int coluna = 2;
+            for (int i = 0; i < origens; i++) {
+                valores[coluna++] = textoOuTraco(linha.conveniosPorOrigem().get(i));
+            }
+            for (int indice : origensComData) {
+                valores[coluna++] = textoOuTraco(linha.datasPorOrigem().get(indice));
+            }
+            linhas.add(valores);
+        }
+
+        abas.addTab("Consolidado (" + linhas.size() + ")",
+                criarTabela(colunas, tipos, linhas, larguras, true));
+    }
+
+    /**
+     * Origens usadas no consolidado, na ordem dos arquivos: os dois arquivos do
+     * resultado anterior e o novo arquivo. Se houver uma base consolidada
+     * intermediária, ela é descartada em favor dos arquivos originais.
+     */
+    private List<FonteNomes> fontesConsolidado(ResultadoComparacao resultado) {
+        List<FonteNomes> fontes = new ArrayList<>();
+        if (!resultadosCongelados.isEmpty()) {
+            for (ResultadoComparacao anterior : resultadosCongelados) {
+                adicionarFonte(fontes, anterior.origem1());
+                adicionarFonte(fontes, anterior.origem2());
+            }
+            boolean temArquivoReal = fontes.stream().anyMatch(fonte -> !fonteConsolidada(fonte));
+            if (temArquivoReal) {
+                fontes.removeIf(this::fonteConsolidada);
+            }
+        } else {
+            adicionarFonte(fontes, resultado.origem1());
+        }
+        adicionarFonte(fontes, resultado.origem2());
+        return fontes;
+    }
+
+    private boolean fonteConsolidada(FonteNomes fonte) {
+        return "resultado-anterior.csv".equals(fonte.arquivo().getFileName().toString());
+    }
+
+    private static void adicionarFonte(List<FonteNomes> fontes, FonteNomes fonte) {
+        if (fonte == null || fontes.stream().anyMatch(existente ->
+                existente.arquivo().equals(fonte.arquivo())
+                        && java.util.Objects.equals(existente.aba(), fonte.aba())
+                        && java.util.Objects.equals(existente.local(), fonte.local()))) {
+            return;
+        }
+        fontes.add(fonte);
+    }
+
+    /**
+     * Consolida, em uma única lista, os registros que exigem conferência quando o
+     * novo arquivo é comparado com o resultado congelado de dois arquivos.
+     */
+    private static List<Object[]> linhasInconsistencias(ResultadoComparacao resultado,
+                                                        boolean compararExames,
+                                                        boolean compararConvenios) {
+        List<Object[]> linhas = new ArrayList<>();
+
+        for (NomeIgual igual : resultado.iguais()) {
+            String motivo = SituacaoNome.descrever(igual, compararExames, compararConvenios);
+            if ("Idêntico".equals(motivo)) {
+                continue;
+            }
+            linhas.add(new Object[]{motivo,
+                    igual.nome1(), igual.linha1(), lista(igual.exames1()),
+                    lista(igual.convenios1()),
+                    igual.nome2(), igual.linha2(), lista(igual.exames2()),
+                    lista(igual.convenios2()),
+                    dataComparacao(igual.datas1(), igual.datas2())});
+        }
+        for (RegistroNome registro : resultado.somente1()) {
+            linhas.add(new Object[]{"Só no resultado anterior",
+                    registro.original(), registro.linha(), textoOuTraco(registro.exame()),
+                    textoOuTraco(registro.convenio()),
+                    "—", null, "—", "—", textoOuTraco(registro.data())});
+        }
+        for (RegistroNome registro : resultado.somente2()) {
+            linhas.add(new Object[]{"Só no novo arquivo",
+                    "—", null, "—", "—",
+                    registro.original(), registro.linha(), textoOuTraco(registro.exame()),
+                    textoOuTraco(registro.convenio()), textoOuTraco(registro.data())});
+        }
+        for (ParSemelhante par : resultado.semelhantes()) {
+            linhas.add(new Object[]{
+                    "Nome semelhante (" + formatarPercentual(par.similaridade()) + ")",
+                    par.nome1(), par.linha1(), lista(par.exames1()), lista(par.convenios1()),
+                    par.nome2(), par.linha2(), lista(par.exames2()), lista(par.convenios2()),
+                    dataComparacao(par.datas1(), par.datas2())});
+        }
+        for (Duplicado duplicado : resultado.duplicados1()) {
+            linhas.add(new Object[]{
+                    "Duplicado no resultado anterior (linhas " + linhas(duplicado.linhas()) + ")",
+                    duplicado.nome(), null, textoOuTraco(duplicado.exame()),
+                    textoOuTraco(duplicado.convenio()),
+                    "—", null, "—", "—", Datas.ouTraco(duplicado.datas())});
+        }
+        for (Duplicado duplicado : resultado.duplicados2()) {
+            linhas.add(new Object[]{
+                    "Duplicado no novo arquivo (linhas " + linhas(duplicado.linhas()) + ")",
+                    "—", null, "—", "—",
+                    duplicado.nome(), null, textoOuTraco(duplicado.exame()),
+                    textoOuTraco(duplicado.convenio()), Datas.ouTraco(duplicado.datas())});
+        }
+
+        return linhas;
     }
 
     private static String lista(List<String> valores) {
         return valores == null || valores.isEmpty() ? "—" : String.join("; ", valores);
+    }
+
+    private static String textoOuTraco(String valor) {
+        return valor == null || valor.isBlank() ? "—" : valor;
     }
 
     private static String dataComparacao(List<String> datas1, List<String> datas2) {
@@ -1577,7 +1849,13 @@ public final class JanelaComparador extends JFrame {
         return texto.isEmpty() ? "—" : texto;
     }
 
-    private JPanel criarTabela(String[] colunas, Class<?>[] tipos, List<Object[]> dados, int[] larguras) {
+    private JPanel criarTabela(String[] colunas, Class<?>[] tipos, List<Object[]> dados,
+                               int[] larguras) {
+        return criarTabela(colunas, tipos, dados, larguras, false);
+    }
+
+    private JPanel criarTabela(String[] colunas, Class<?>[] tipos, List<Object[]> dados,
+                               int[] larguras, boolean dicaEmTodasAsCelulas) {
         JPanel painel = new JPanel(new BorderLayout());
         if (dados.isEmpty()) {
             JLabel vazio = new JLabel("Nenhum registro nesta categoria.");
@@ -1610,7 +1888,9 @@ public final class JanelaComparador extends JFrame {
                 int coluna = columnAtPoint(evento.getPoint());
                 if (linha >= 0 && coluna >= 0) {
                     int colunaModelo = convertColumnIndexToModel(coluna);
-                    if ("Situação".equals(getModel().getColumnName(colunaModelo))) {
+                    String nomeColuna = getModel().getColumnName(colunaModelo);
+                    if (dicaEmTodasAsCelulas
+                            || "Situação".equals(nomeColuna) || "Motivo".equals(nomeColuna)) {
                         Object valor = getValueAt(linha, coluna);
                         return valor == null ? null : valor.toString();
                     }
@@ -1633,7 +1913,7 @@ public final class JanelaComparador extends JFrame {
             tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
         }
         for (int i = 0; i < colunas.length; i++) {
-            if ("Situação".equals(colunas[i])) {
+            if ("Situação".equals(colunas[i]) || "Motivo".equals(colunas[i])) {
                 tabela.setRowHeight(40);
                 tabela.getColumnModel().getColumn(i).setCellRenderer(new SituacaoRenderer());
                 break;

@@ -36,13 +36,34 @@ public record ResultadoComparacao(
     }
 
     public int quantidadeDadosDiferentes() {
-        return (int) iguais.stream().filter(NomeIgual::dadosDiferentes).count();
+        boolean compararExames = examesComparaveis();
+        boolean compararConvenios = conveniosComparaveis();
+        return (int) iguais.stream()
+                .filter(igual -> igual.dadosDiferentes(compararExames, compararConvenios))
+                .count();
     }
 
     public int quantidadeIguaisIdenticos() {
+        boolean compararExames = examesComparaveis();
+        boolean compararConvenios = conveniosComparaveis();
         return (int) iguais.stream()
-                .filter(igual -> !igual.grafiaDiferente() && !igual.dadosDiferentes())
+                .filter(igual -> !igual.grafiaDiferente()
+                        && !igual.dadosDiferentes(compararExames, compararConvenios))
                 .count();
+    }
+
+    /**
+     * Só compara exames quando os dois lados possuem essa informação. Se um dos
+     * arquivos não tem coluna de exames, a ausência não deve ser tratada como
+     * diferença em todos os registros.
+     */
+    public boolean examesComparaveis() {
+        return origem1.possuiExames() && origem2.possuiExames();
+    }
+
+    /** Só compara convênios quando os dois lados possuem essa informação. */
+    public boolean conveniosComparaveis() {
+        return origem1.possuiConvenios() && origem2.possuiConvenios();
     }
 
     /**

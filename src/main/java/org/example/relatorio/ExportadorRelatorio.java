@@ -276,7 +276,7 @@ public final class ExportadorRelatorio {
                 item.createCell(c++).setCellValue(igual.linha2());
                 item.createCell(c++).setCellValue(igual.exames2Texto());
                 item.createCell(c++).setCellValue(igual.convenios2Texto());
-                item.createCell(c++).setCellValue(situacao(igual));
+                item.createCell(c++).setCellValue(situacao(igual, resultado));
                 item.createCell(c).setCellValue(textoData(igual.datas1(), igual.datas2()));
             }
         }
@@ -646,7 +646,7 @@ public final class ExportadorRelatorio {
                         .append("<td>").append(escapar(igual.nome2())).append("</td>")
                         .append("<td>").append(escapar(textoLista(igual.exames2()))).append("</td>")
                         .append("<td>").append(escapar(textoLista(igual.convenios2()))).append("</td>")
-                        .append("<td>").append(escapar(situacao(igual))).append("</td>")
+                        .append("<td>").append(escapar(situacao(igual, resultado))).append("</td>")
                         .append("<td>").append(escapar(textoData(igual.datas1(), igual.datas2())))
                         .append("</td></tr>");
             }
@@ -776,8 +776,8 @@ public final class ExportadorRelatorio {
         return texto.isEmpty() ? "—" : texto;
     }
 
-    private static String situacao(NomeIgual igual) {
-        return SituacaoNome.descrever(igual);
+    private static String situacao(NomeIgual igual, ResultadoComparacao resultado) {
+        return SituacaoNome.descrever(igual, resultado);
     }
 
     private static String escapar(String texto) {

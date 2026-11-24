@@ -142,6 +142,38 @@ class ComparadorNomesTest {
         assertFalse(resultado.temDiferencas());
     }
 
+    @Test
+    void naoTrataExamesAusentesEmUmDosLadosComoDiferenca() {
+        FonteNomes origem1 = fonteComDados("a.csv",
+                new String[]{"Ana Paula", "HEMOGRAMA", "SUS"});
+        FonteNomes origem2 = fonteComDados("b.csv",
+                new String[]{"Ana Paula", "", "SUS"});
+
+        ResultadoComparacao resultado = new ComparadorNomes(0.88, true).comparar(origem1, origem2);
+
+        assertFalse(resultado.examesComparaveis());
+        assertTrue(resultado.conveniosComparaveis());
+        assertEquals(0, resultado.quantidadeDadosDiferentes());
+        assertEquals("Idêntico", SituacaoNome.descrever(resultado.iguais().get(0), resultado));
+        assertFalse(resultado.temDiferencas());
+    }
+
+    @Test
+    void comparaConveniosMesmoSemExamesNosDoisLados() {
+        FonteNomes origem1 = fonteComDados("a.csv",
+                new String[]{"Ana Paula", "HEMOGRAMA", "SUS"});
+        FonteNomes origem2 = fonteComDados("b.csv",
+                new String[]{"Ana Paula", "", "DX"});
+
+        ResultadoComparacao resultado = new ComparadorNomes(0.88, true).comparar(origem1, origem2);
+
+        assertFalse(resultado.examesComparaveis());
+        assertTrue(resultado.conveniosComparaveis());
+        assertEquals(1, resultado.quantidadeDadosDiferentes());
+        assertEquals("Convênios diferentes",
+                SituacaoNome.descrever(resultado.iguais().get(0), resultado));
+    }
+
     private static FonteNomes fonte(String arquivo, String... nomes) {
         Path caminho = Path.of(arquivo);
         TipoArquivo tipo = TipoArquivo.detectar(caminho).orElse(TipoArquivo.CSV);
