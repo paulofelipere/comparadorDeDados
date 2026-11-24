@@ -20,6 +20,7 @@ import org.example.comparacao.Duplicado;
 import org.example.comparacao.NomeIgual;
 import org.example.comparacao.ParSemelhante;
 import org.example.comparacao.ResultadoComparacao;
+import org.example.comparacao.SituacaoNome;
 import org.example.excecao.LeituraException;
 import org.example.modelo.FonteNomes;
 import org.example.modelo.RegistroNome;
@@ -260,7 +261,7 @@ public final class ExportadorRelatorio {
                 comRotulo(multipla, "Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
                         "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Situação",
                         "Data"),
-                comRotulo(multipla, 32, 8, 32, 18, 32, 8, 32, 18, 18, 24));
+                comRotulo(multipla, 32, 8, 32, 18, 32, 8, 32, 18, 40, 24));
         int linha = 1;
         for (int i = 0; i < comparacao.resultados().size(); i++) {
             ResultadoComparacao resultado = comparacao.resultados().get(i);
@@ -776,16 +777,7 @@ public final class ExportadorRelatorio {
     }
 
     private static String situacao(NomeIgual igual) {
-        if (igual.grafiaDiferente() && igual.dadosDiferentes()) {
-            return "Grafia e dados diferentes";
-        }
-        if (igual.grafiaDiferente()) {
-            return "Grafia diferente";
-        }
-        if (igual.dadosDiferentes()) {
-            return "Dados diferentes";
-        }
-        return "Idêntico";
+        return SituacaoNome.descrever(igual);
     }
 
     private static String escapar(String texto) {

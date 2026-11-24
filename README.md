@@ -476,9 +476,12 @@ conversão **não sobrescreve** um arquivo existente: escolha outro nome ou remo
 
 5. **Exames e convênios** — quando os arquivos possuem colunas de exame e convênio/plano (ou
    categoria), os registros de cada paciente são agrupados. Os conjuntos de exames e de
-   convênios dos dois lados são comparados; diferenças aparecem em
-   **“Exames/Convênios diferentes”** e na coluna **Situação** da aba **Iguais**. Vários exames
+   convênios dos dois lados são comparados; a coluna **Situação** da aba **Iguais** indica
+   exatamente o motivo: **Grafia diferente**, **Exames diferentes**, **Convênios diferentes**,
+   **Exames e convênios diferentes** ou uma combinação com a grafia. Vários exames
    do mesmo paciente não são tratados como duplicados.
+
+   ![Coluna Situação detalhada](docs/interface-situacao.png)
 
 6. **Duplicados** — registros repetidos (mesmo nome, exame e convênio) são listados com todas as
    linhas.

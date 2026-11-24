@@ -233,6 +233,27 @@ class AplicacaoTest {
     }
 
     @Test
+    void relatorioHtmlDetalhaOMotivoDaDiferenca() throws IOException {
+        Path primeiro = tempDir.resolve("situacao1.csv");
+        Path segundo = tempDir.resolve("situacao2.csv");
+        Files.writeString(primeiro, """
+                Paciente;Exame;Convenio
+                Ana Paula;HEMOGRAMA;SUS
+                """, StandardCharsets.UTF_8);
+        Files.writeString(segundo, """
+                Paciente;Exame;Convenio
+                Ana Paula;RX TORAX;SUS
+                """, StandardCharsets.UTF_8);
+        Path relatorio = tempDir.resolve("situacao.html");
+
+        Resultado resultado = executar(primeiro.toString(), segundo.toString(),
+                "--relatorio", relatorio.toString());
+
+        assertEquals(1, resultado.codigo());
+        assertTrue(ler(relatorio).contains("Exames diferentes"));
+    }
+
+    @Test
     void comparaDoisArquivosCsv() throws IOException {
         Path primeiro = tempDir.resolve("lista1.csv");
         Path segundo = tempDir.resolve("lista2.csv");

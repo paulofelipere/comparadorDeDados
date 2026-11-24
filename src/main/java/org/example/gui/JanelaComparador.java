@@ -7,8 +7,8 @@ import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
-import org.example.comparacao.NomeIgual;
 import org.example.comparacao.ResultadoComparacao;
+import org.example.comparacao.SituacaoNome;
 import org.example.excecao.LeituraException;
 import org.example.leitor.DetectorColuna;
 import org.example.leitor.LeitorCsv;
@@ -61,6 +61,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.BasicStroke;
@@ -88,6 +89,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
@@ -1488,7 +1490,7 @@ public final class JanelaComparador extends JFrame {
                         lista(igual.exames1()), lista(igual.convenios1()),
                         igual.nome2(), igual.linha2(),
                         lista(igual.exames2()), lista(igual.convenios2()),
-                        situacao(igual),
+                        SituacaoNome.descrever(igual),
                         dataComparacao(igual.datas1(), igual.datas2())})
                 .toList();
         abas.addTab("Iguais (" + iguais.size() + ")", criarTabela(
@@ -1497,7 +1499,7 @@ public final class JanelaComparador extends JFrame {
                 new Class<?>[]{String.class, Integer.class, String.class, String.class,
                         String.class, Integer.class, String.class, String.class, String.class,
                         String.class},
-                iguais, new int[]{200, 55, 170, 100, 200, 55, 170, 100, 120, 120}));
+                iguais, new int[]{200, 55, 170, 100, 200, 55, 170, 100, 180, 120}));
 
         List<Object[]> conferencias = ConferenciaExames.gerar(resultado, limiarExames()).stream()
                 .map(conferencia -> new Object[]{
@@ -1575,19 +1577,6 @@ public final class JanelaComparador extends JFrame {
         return texto.isEmpty() ? "—" : texto;
     }
 
-    private static String situacao(NomeIgual igual) {
-        if (igual.grafiaDiferente() && igual.dadosDiferentes()) {
-            return "Grafia e dados diferentes";
-        }
-        if (igual.grafiaDiferente()) {
-            return "Grafia diferente";
-        }
-        if (igual.dadosDiferentes()) {
-            return "Dados diferentes";
-        }
-        return "Idêntico";
-    }
-
     private JPanel criarTabela(String[] colunas, Class<?>[] tipos, List<Object[]> dados, int[] larguras) {
         JPanel painel = new JPanel(new BorderLayout());
         if (dados.isEmpty()) {
@@ -1614,7 +1603,21 @@ public final class JanelaComparador extends JFrame {
             modelo.addRow(linha);
         }
 
-        JTable tabela = new JTable(modelo);
+        JTable tabela = new JTable(modelo) {
+            @Override
+            public String getToolTipText(MouseEvent evento) {
+                int linha = rowAtPoint(evento.getPoint());
+                int coluna = columnAtPoint(evento.getPoint());
+                if (linha >= 0 && coluna >= 0) {
+                    int colunaModelo = convertColumnIndexToModel(coluna);
+                    if ("Situação".equals(getModel().getColumnName(colunaModelo))) {
+                        Object valor = getValueAt(linha, coluna);
+                        return valor == null ? null : valor.toString();
+                    }
+                }
+                return super.getToolTipText(evento);
+            }
+        };
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(modelo);
         tabela.setRowSorter(sorter);
         tabela.setRowHeight(24);
@@ -1628,6 +1631,13 @@ public final class JanelaComparador extends JFrame {
         tabela.setDefaultRenderer(Integer.class, new CelulaRenderer(SwingConstants.RIGHT));
         for (int i = 0; i < larguras.length && i < tabela.getColumnModel().getColumnCount(); i++) {
             tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
+        }
+        for (int i = 0; i < colunas.length; i++) {
+            if ("Situação".equals(colunas[i])) {
+                tabela.setRowHeight(40);
+                tabela.getColumnModel().getColumn(i).setCellRenderer(new SituacaoRenderer());
+                break;
+            }
         }
 
         JScrollPane rolagem = new JScrollPane(tabela);
@@ -2465,6 +2475,35 @@ public final class JanelaComparador extends JFrame {
         @Override
         public int getIconHeight() {
             return tamanho;
+        }
+    }
+
+    /**
+     * Renderer da coluna Situação: quebra o texto em duas linhas para exibir o motivo
+     * completo sem alargar demais a tabela.
+     */
+    private static final class SituacaoRenderer extends javax.swing.JTextArea
+            implements TableCellRenderer {
+
+        private SituacaoRenderer() {
+            setLineWrap(true);
+            setWrapStyleWord(true);
+            setEditable(false);
+            setOpaque(true);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable tabela, Object valor,
+                                                       boolean selecionado, boolean comFoco,
+                                                       int linha, int coluna) {
+            setText(valor == null ? "" : valor.toString());
+            setFont(tabela.getFont().deriveFont(
+                    (float) Math.max(11, tabela.getFont().getSize() - 1)));
+            setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+            setBackground(selecionado ? tabela.getSelectionBackground()
+                    : (linha % 2 == 0 ? Color.WHITE : new Color(249, 250, 251)));
+            setForeground(selecionado ? tabela.getSelectionForeground() : tabela.getForeground());
+            return this;
         }
     }
 

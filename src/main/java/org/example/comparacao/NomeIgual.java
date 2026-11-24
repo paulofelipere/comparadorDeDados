@@ -53,8 +53,17 @@ public record NomeIgual(
     }
 
     public boolean dadosDiferentes() {
-        return !chaves(exames1).equals(chaves(exames2))
-                || !chaves(convenios1).equals(chaves(convenios2));
+        return examesDiferentes() || conveniosDiferentes();
+    }
+
+    /** Indica que o conjunto de exames de um lado não coincide com o do outro. */
+    public boolean examesDiferentes() {
+        return !chaves(exames1).equals(chaves(exames2));
+    }
+
+    /** Indica que o conjunto de convênios de um lado não coincide com o do outro. */
+    public boolean conveniosDiferentes() {
+        return !chaves(convenios1).equals(chaves(convenios2));
     }
 
     public String exames1Texto() {
