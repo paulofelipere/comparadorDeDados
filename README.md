@@ -185,6 +185,8 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
 - Os cartões de resumo passam a usar os nomes **Nomes iguais**, **Só no anterior** e
   **Só no novo**, deixando claro o que pertence ao resultado congelado e o que veio do novo
   arquivo.
+- As abas usam **Só no Resultado anterior** e **Só no <nome do arquivo>**. O nome do
+  arquivo é abreviado com `…` quando necessário, e o nome completo aparece no tooltip.
 - É possível adicionar outros arquivos; cada um é comparado com a mesma base e as comparações
   anteriores são preservadas no seletor.
 - **Congelar resultado** novamente atualiza a base, incluindo todos os arquivos já comparados.
@@ -307,6 +309,10 @@ Use o menu **Ferramentas → Converter PDF em XLSX...**. Na janela:
 1. escolha o arquivo **PDF**;
 2. confira o nome do arquivo **XLSX** de saída (ele é sugerido automaticamente);
 3. clique em **Converter**.
+
+A mesma explicação está disponível em **Ajuda → Como funciona**, na aba **PDF → XLSX**:
+
+![Como funciona — PDF para XLSX](docs/interface-como-funciona-pdf.png)
 
 Para PDFs em geral, todas as páginas com conteúdo são reunidas em uma **única aba contínua**,
 chamada `Dados`. Cabeçalhos idênticos repetidos no início das páginas seguintes são removidos.
@@ -530,8 +536,14 @@ Quando **Comparar todas as abas (XLSX)** está marcado, o resultado mostra:
 - botões de anterior/próximo para navegar entre os resultados das abas;
 - no rodapé, o total de abas comparadas e quantas têm diferenças.
 
-A exportação do relatório usa a **comparação selecionada** no seletor. No console, o relatório
-inclui todas as abas comparadas.
+A exportação do relatório usa a **comparação escolhida na janela de exportação**. Antes de
+escolher o arquivo, a janela **Exportar relatório** permite escolher qual comparação será
+exportada (por exemplo, o resultado anterior ou o novo arquivo no modo congelado) e marcar
+quais abas serão incluídas: **Resumo**, **Iguais**, **Conferência de exames**,
+**Só no Resultado anterior**, **Só no <nome do arquivo>**, **Semelhantes**, **Duplicados**
+e, no modo congelado, **Consolidado**. Os nomes acompanham os títulos exibidos na tela.
+No XLSX, cada aba marcada gera uma planilha; a aba **Consolidado** mantém um exame por linha.
+No console, o relatório inclui todas as abas comparadas.
 
 ### Busca e filtros por aba
 

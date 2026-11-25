@@ -9,12 +9,14 @@ import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.example.comparacao.ComparacaoMultipla;
 import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
+import org.example.comparacao.ConsolidadoNomes;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
 import org.example.comparacao.NomeIgual;
@@ -36,8 +38,11 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Exporta o resultado da comparação para XLSX, CSV, HTML ou texto simples.
@@ -56,6 +61,27 @@ public final class ExportadorRelatorio {
     }
 
     public static void exportar(ComparacaoMultipla comparacao, Path destino, double limiarExames) {
+        exportar(comparacao, destino, limiarExames, EnumSet.allOf(SecaoRelatorio.class));
+    }
+
+    public static void exportar(ComparacaoMultipla comparacao, Path destino, double limiarExames,
+                                Set<SecaoRelatorio> secoes) {
+        exportar(comparacao, destino, limiarExames, secoes, null, Map.of());
+    }
+
+    public static void exportar(ComparacaoMultipla comparacao, Path destino, double limiarExames,
+                                Set<SecaoRelatorio> secoes, ConsolidadoNomes consolidado,
+                                Map<SecaoRelatorio, String> rotulos) {
+        Set<SecaoRelatorio> efetivas = secoes == null || secoes.isEmpty()
+                ? EnumSet.allOf(SecaoRelatorio.class)
+                : EnumSet.copyOf(secoes);
+        if (consolidado == null) {
+            efetivas.remove(SecaoRelatorio.CONSOLIDADO);
+        }
+        if (efetivas.isEmpty()) {
+            efetivas.add(SecaoRelatorio.RESUMO);
+        }
+        Map<SecaoRelatorio, String> nomes = rotulos == null ? Map.of() : Map.copyOf(rotulos);
         try {
             Path pai = destino.toAbsolutePath().getParent();
             if (pai != null) {
@@ -64,13 +90,15 @@ public final class ExportadorRelatorio {
 
             String nome = destino.getFileName().toString().toLowerCase(Locale.ROOT);
             if (nome.endsWith(".xlsx")) {
-                exportarXlsx(comparacao, destino, limiarExames);
+                exportarXlsx(comparacao, destino, limiarExames, efetivas, consolidado, nomes);
             } else if (nome.endsWith(".csv")) {
-                exportarCsv(comparacao, destino);
+                exportarCsv(filtrar(comparacao, efetivas), destino, efetivas, consolidado);
             } else if (nome.endsWith(".html") || nome.endsWith(".htm")) {
-                Files.writeString(destino, gerarHtml(comparacao, limiarExames), StandardCharsets.UTF_8);
+                Files.writeString(destino,
+                        gerarHtml(comparacao, limiarExames, efetivas, consolidado, nomes),
+                        StandardCharsets.UTF_8);
             } else {
-                exportarTexto(comparacao, destino);
+                exportarTexto(filtrar(comparacao, efetivas), destino, efetivas, consolidado);
             }
         } catch (IOException e) {
             throw new LeituraException("Não foi possível salvar o relatório em '" + destino + "': "
@@ -78,13 +106,63 @@ public final class ExportadorRelatorio {
         }
     }
 
-    private static void exportarTexto(ComparacaoMultipla comparacao, Path destino) throws IOException {
+    /**
+     * Cria uma visão com apenas as listas das seções escolhidas, usada nos
+     * formatos CSV e TXT.
+     */
+    private static ComparacaoMultipla filtrar(ComparacaoMultipla comparacao,
+                                              Set<SecaoRelatorio> secoes) {
+        List<ResultadoComparacao> resultados = new ArrayList<>(comparacao.resultados().size());
+        for (ResultadoComparacao resultado : comparacao.resultados()) {
+            resultados.add(new ResultadoComparacao(
+                    resultado.origem1(),
+                    resultado.origem2(),
+                    secoes.contains(SecaoRelatorio.IGUAIS)
+                            ? resultado.iguais() : List.of(),
+                    secoes.contains(SecaoRelatorio.SOMENTE1)
+                            ? resultado.somente1() : List.of(),
+                    secoes.contains(SecaoRelatorio.SOMENTE2)
+                            ? resultado.somente2() : List.of(),
+                    secoes.contains(SecaoRelatorio.SEMELHANTES)
+                            ? resultado.semelhantes() : List.of(),
+                    secoes.contains(SecaoRelatorio.DUPLICADOS)
+                            ? resultado.duplicados1() : List.of(),
+                    secoes.contains(SecaoRelatorio.DUPLICADOS)
+                            ? resultado.duplicados2() : List.of()));
+        }
+        return new ComparacaoMultipla(resultados, comparacao.avisos(), comparacao.rotulos());
+    }
+
+    private static void exportarTexto(ComparacaoMultipla comparacao, Path destino,
+                                      Set<SecaoRelatorio> secoes,
+                                      ConsolidadoNomes consolidado) throws IOException {
         try (PrintStream saida = new PrintStream(Files.newOutputStream(destino), true, StandardCharsets.UTF_8)) {
             RelatorioConsole.imprimir(comparacao, saida, false);
+            if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
+                saida.println();
+                saida.println("=".repeat(64));
+                saida.println(" CONSOLIDADO");
+                saida.println("=".repeat(64));
+                for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
+                    saida.println("  " + linha.nome());
+                    saida.println("    Exames: " + (linha.exames().isEmpty()
+                            ? "—" : String.join("; ", linha.exames())));
+                    for (int i = 0; i < consolidado.origens(); i++) {
+                        saida.println("    Convênio " + (i + 1) + ": "
+                                + textoOuTraco(linha.conveniosPorOrigem().get(i)));
+                    }
+                    for (int indice : consolidado.origensComData()) {
+                        saida.println("    Data " + (indice + 1) + ": "
+                                + textoOuTraco(linha.datasPorOrigem().get(indice)));
+                    }
+                }
+            }
         }
     }
 
-    private static void exportarCsv(ComparacaoMultipla comparacao, Path destino) throws IOException {
+    private static void exportarCsv(ComparacaoMultipla comparacao, Path destino,
+                                    Set<SecaoRelatorio> secoes,
+                                    ConsolidadoNomes consolidado) throws IOException {
         try (Writer escritor = new OutputStreamWriter(Files.newOutputStream(destino), StandardCharsets.UTF_8)) {
             // BOM para o Excel abrir o arquivo com acentos corretos.
             escritor.write('\uFEFF');
@@ -148,8 +226,24 @@ public final class ExportadorRelatorio {
                                 Datas.texto(duplicado.datas()));
                     }
                 }
+
+                if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
+                    for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
+                        registrar(impressora, "CONSOLIDADO", "", "", linha.nome(), "",
+                                linha.exames().isEmpty() ? "" : String.join("; ", linha.exames()),
+                                juntarValores(linha.conveniosPorOrigem()),
+                                "", "", "", "", "", "",
+                                juntarValores(linha.datasPorOrigem()));
+                    }
+                }
             }
         }
+    }
+
+    private static String juntarValores(List<String> valores) {
+        return String.join("; ", valores.stream()
+                .filter(valor -> valor != null && !valor.isBlank())
+                .toList());
     }
 
     /**
@@ -184,21 +278,61 @@ public final class ExportadorRelatorio {
     }
 
     private static void exportarXlsx(ComparacaoMultipla comparacao, Path destino,
-                                     double limiarExames) throws IOException {
+                                     double limiarExames, Set<SecaoRelatorio> secoes,
+                                     ConsolidadoNomes consolidado,
+                                     Map<SecaoRelatorio, String> rotulos)
+            throws IOException {
         try (XSSFWorkbook livro = new XSSFWorkbook()) {
             boolean multipla = !comparacao.unica();
             CellStyle cabecalho = estiloCabecalho(livro);
-            criarResumo(livro, comparacao, cabecalho);
-            criarAbaIguais(livro, comparacao, multipla, cabecalho);
-            criarAbaConferencia(livro, comparacao, multipla, limiarExames, cabecalho);
-            criarAbaSomente(livro, comparacao, multipla, true, cabecalho);
-            criarAbaSomente(livro, comparacao, multipla, false, cabecalho);
-            criarAbaSemelhantes(livro, comparacao, multipla, cabecalho);
-            criarAbaDuplicados(livro, comparacao, multipla, cabecalho);
+            if (secoes.contains(SecaoRelatorio.RESUMO)) {
+                criarResumo(livro, comparacao, cabecalho);
+            }
+            if (secoes.contains(SecaoRelatorio.IGUAIS)) {
+                criarAbaIguais(livro, comparacao, multipla, cabecalho);
+            }
+            if (secoes.contains(SecaoRelatorio.CONFERENCIA)) {
+                criarAbaConferencia(livro, comparacao, multipla, limiarExames, cabecalho,
+                        nomeAba(rotulo(rotulos, SecaoRelatorio.CONFERENCIA)));
+            }
+            if (secoes.contains(SecaoRelatorio.SOMENTE1)) {
+                criarAbaSomente(livro, comparacao, multipla, true, cabecalho,
+                        nomeAba(rotulo(rotulos, SecaoRelatorio.SOMENTE1)));
+            }
+            if (secoes.contains(SecaoRelatorio.SOMENTE2)) {
+                criarAbaSomente(livro, comparacao, multipla, false, cabecalho,
+                        nomeAba(rotulo(rotulos, SecaoRelatorio.SOMENTE2)));
+            }
+            if (secoes.contains(SecaoRelatorio.SEMELHANTES)) {
+                criarAbaSemelhantes(livro, comparacao, multipla, cabecalho);
+            }
+            if (secoes.contains(SecaoRelatorio.DUPLICADOS)) {
+                criarAbaDuplicados(livro, comparacao, multipla, cabecalho);
+            }
+            if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
+                criarAbaConsolidado(livro, consolidado, cabecalho);
+            }
             try (OutputStream saida = Files.newOutputStream(destino)) {
                 livro.write(saida);
             }
         }
+    }
+
+    private static String rotulo(Map<SecaoRelatorio, String> rotulos, SecaoRelatorio secao) {
+        String rotulo = rotulos.get(secao);
+        return rotulo == null || rotulo.isBlank() ? secao.rotulo() : rotulo;
+    }
+
+    /** Nome de aba aceito pelo Excel (máximo 31 caracteres). */
+    private static String nomeAba(String nome) {
+        String limpo = nome.replaceAll("[\\\\/*?:\\[\\]]", " ").strip();
+        if (limpo.isBlank()) {
+            limpo = "Relatório";
+        }
+        if (limpo.length() > 31) {
+            limpo = limpo.substring(0, 30).stripTrailing() + "…";
+        }
+        return limpo;
     }
 
     private static void criarResumo(Workbook livro, ComparacaoMultipla comparacao,
@@ -285,8 +419,8 @@ public final class ExportadorRelatorio {
 
     private static void criarAbaConferencia(Workbook livro, ComparacaoMultipla comparacao,
                                             boolean multipla, double limiarExames,
-                                            CellStyle cabecalho) {
-        Sheet aba = iniciarAba(livro, "Conferência de exames", cabecalho,
+                                            CellStyle cabecalho, String nomeAba) {
+        Sheet aba = iniciarAba(livro, nomeAba, cabecalho,
                 comRotulo(multipla, "Nome", "Exame", "Feito", "Motivo", "Data"),
                 comRotulo(multipla, 30, 42, 8, 60, 24));
         int linha = 1;
@@ -308,8 +442,7 @@ public final class ExportadorRelatorio {
 
     private static void criarAbaSomente(Workbook livro, ComparacaoMultipla comparacao,
                                         boolean multipla, boolean arquivo1,
-                                        CellStyle cabecalho) {
-        String nomeAba = arquivo1 ? "Somente no arquivo 1" : "Somente no arquivo 2";
+                                        CellStyle cabecalho, String nomeAba) {
         Sheet aba = iniciarAba(livro, nomeAba, cabecalho,
                 comRotulo(multipla, "Linha", "Nome", "Exame", "Convênio", "Data"),
                 comRotulo(multipla, 8, 32, 32, 18, 24));
@@ -379,6 +512,74 @@ public final class ExportadorRelatorio {
             }
         }
         terminarAba(aba, linha);
+    }
+
+    private static void criarAbaConsolidado(Workbook livro, ConsolidadoNomes consolidado,
+                                            CellStyle cabecalho) {
+        int origens = consolidado.origens();
+        List<Integer> origensComData = consolidado.origensComData();
+        String[] colunas = new String[2 + origens + origensComData.size()];
+        colunas[0] = "Nome";
+        colunas[1] = "Exames";
+        int posicao = 2;
+        for (int i = 1; i <= origens; i++) {
+            colunas[posicao++] = "Convênio " + i;
+        }
+        int numeroData = 1;
+        for (int ignorado : origensComData) {
+            colunas[posicao++] = "Data " + numeroData++;
+        }
+
+        int[] larguras = new int[colunas.length];
+        larguras[0] = 32;
+        larguras[1] = 80;
+        for (int i = 2; i < 2 + origens; i++) {
+            larguras[i] = 18;
+        }
+        for (int i = 2 + origens; i < larguras.length; i++) {
+            larguras[i] = 14;
+        }
+
+        Sheet aba = iniciarAba(livro, "Consolidado", cabecalho, colunas, larguras);
+        CellStyle corpo = livro.createCellStyle();
+        corpo.setWrapText(true);
+        corpo.setVerticalAlignment(VerticalAlignment.TOP);
+
+        int linha = 1;
+        for (ConsolidadoNomes.Linha item : consolidado.linhas()) {
+            Row registro = aba.createRow(linha++);
+            Cell nome = registro.createCell(0);
+            nome.setCellValue(item.nome());
+            nome.setCellStyle(corpo);
+
+            Cell exames = registro.createCell(1);
+            exames.setCellValue(item.exames().isEmpty()
+                    ? "—"
+                    : String.join("\n", item.exames()));
+            exames.setCellStyle(corpo);
+
+            int coluna = 2;
+            for (int i = 0; i < origens; i++) {
+                Cell convenio = registro.createCell(coluna++);
+                convenio.setCellValue(textoOuTraco(item.conveniosPorOrigem().get(i)));
+                convenio.setCellStyle(corpo);
+            }
+            for (int indice : origensComData) {
+                Cell data = registro.createCell(coluna++);
+                data.setCellValue(textoOuTraco(item.datasPorOrigem().get(indice)));
+                data.setCellStyle(corpo);
+            }
+            int linhasExames = 0;
+            for (String exame : item.exames()) {
+                linhasExames += Math.max(1, (exame.length() + 79) / 80);
+            }
+            registro.setHeightInPoints(Math.max(15f, Math.max(1, linhasExames) * 15f));
+        }
+        terminarAba(aba, linha);
+    }
+
+    private static String textoOuTraco(String valor) {
+        return valor == null || valor.isBlank() ? "—" : valor;
     }
 
     private static int escreverDuplicado(Sheet aba, int linha, boolean multipla,
@@ -507,6 +708,17 @@ public final class ExportadorRelatorio {
     }
 
     static String gerarHtml(ComparacaoMultipla comparacao, double limiarExames) {
+        return gerarHtml(comparacao, limiarExames, EnumSet.allOf(SecaoRelatorio.class));
+    }
+
+    static String gerarHtml(ComparacaoMultipla comparacao, double limiarExames,
+                            Set<SecaoRelatorio> secoes) {
+        return gerarHtml(comparacao, limiarExames, secoes, null, Map.of());
+    }
+
+    static String gerarHtml(ComparacaoMultipla comparacao, double limiarExames,
+                            Set<SecaoRelatorio> secoes, ConsolidadoNomes consolidado,
+                            Map<SecaoRelatorio, String> rotulos) {
         boolean multipla = !comparacao.unica();
         StringBuilder html = new StringBuilder();
         html.append("""
@@ -552,7 +764,7 @@ public final class ExportadorRelatorio {
         html.append("<p class=\"alerta ").append(diferencas ? "com-diferenca" : "sem-diferenca")
                 .append("\">").append(textoAlerta).append("</p>");
 
-        if (multipla) {
+        if (multipla && secoes.contains(SecaoRelatorio.RESUMO)) {
             html.append("<h2>Resumo geral das comparações</h2>");
             html.append("<table><tr><th>Comparação</th><th class=\"num\">Iguais</th>")
                     .append("<th class=\"num\">Só no arquivo 1</th><th class=\"num\">Só no arquivo 2</th>")
@@ -583,15 +795,56 @@ public final class ExportadorRelatorio {
             if (multipla) {
                 html.append("<h2>Comparação: ").append(escapar(comparacao.rotulo(i))).append("</h2>");
             }
-            anexarResultado(html, resultado, multipla, limiarExames);
+            anexarResultado(html, resultado, multipla, limiarExames, secoes, rotulos);
+        }
+
+        if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
+            anexarConsolidado(html, consolidado);
         }
 
         html.append("</body></html>");
         return html.toString();
     }
 
+    private static void anexarConsolidado(StringBuilder html, ConsolidadoNomes consolidado) {
+        int origens = consolidado.origens();
+        List<Integer> origensComData = consolidado.origensComData();
+        html.append("<h2>Consolidado</h2><table><tr><th>Nome</th><th>Exames</th>");
+        for (int i = 1; i <= origens; i++) {
+            html.append("<th>Convênio ").append(i).append("</th>");
+        }
+        int numeroData = 1;
+        for (int ignorado : origensComData) {
+            html.append("<th>Data ").append(numeroData++).append("</th>");
+        }
+        html.append("</tr>");
+
+        for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
+            html.append("<tr><td>").append(escapar(linha.nome())).append("</td><td>");
+            if (linha.exames().isEmpty()) {
+                html.append("—");
+            } else {
+                html.append(String.join("<br>",
+                        linha.exames().stream().map(ExportadorRelatorio::escapar).toList()));
+            }
+            html.append("</td>");
+            for (int i = 0; i < origens; i++) {
+                html.append("<td>").append(escapar(textoOuTraco(
+                        linha.conveniosPorOrigem().get(i)))).append("</td>");
+            }
+            for (int indice : origensComData) {
+                html.append("<td>").append(escapar(textoOuTraco(
+                        linha.datasPorOrigem().get(indice)))).append("</td>");
+            }
+            html.append("</tr>");
+        }
+        html.append("</table>");
+    }
+
     private static void anexarResultado(StringBuilder html, ResultadoComparacao resultado,
-                                       boolean multipla, double limiarExames) {
+                                       boolean multipla, double limiarExames,
+                                       Set<SecaoRelatorio> secoes,
+                                       Map<SecaoRelatorio, String> rotulos) {
         String tag = multipla ? "h3" : "h2";
         if (!multipla) {
             html.append("<h2>Arquivos</h2>");
@@ -599,61 +852,71 @@ public final class ExportadorRelatorio {
         anexarInfoArquivos(html, resultado.origem1(), "Arquivo 1");
         anexarInfoArquivos(html, resultado.origem2(), "Arquivo 2");
 
-        html.append('<').append(tag).append(">Resumo</").append(tag).append('>');
-        html.append("<table><tr><th>Item</th><th class=\"num\">Quantidade</th></tr>");
-        linhaResumo(html, "Nomes iguais (idênticos)", resultado.quantidadeIguaisIdenticos());
-        linhaResumo(html, "Iguais com grafia diferente", resultado.quantidadeIguaisComGrafiaDiferente());
-        linhaResumo(html, "Iguais com exames/convênios diferentes", resultado.quantidadeDadosDiferentes());
-        linhaResumo(html, "Somente no arquivo 1", resultado.somente1().size());
-        linhaResumo(html, "Somente no arquivo 2", resultado.somente2().size());
-        linhaResumo(html, "Semelhantes (possível mesmo nome)", resultado.semelhantes().size());
-        linhaResumo(html, "Duplicados no arquivo 1", resultado.duplicados1().size());
-        linhaResumo(html, "Duplicados no arquivo 2", resultado.duplicados2().size());
-        html.append("</table>");
-
-        List<NomeIgual> grafiaDiferente = resultado.iguais().stream()
-                .filter(NomeIgual::grafiaDiferente)
-                .toList();
-        if (!grafiaDiferente.isEmpty()) {
-            html.append('<').append(tag).append(">Iguais com grafia diferente (")
-                    .append(grafiaDiferente.size()).append(")</").append(tag).append('>');
-            html.append("<table><tr><th>Nome no arquivo 1</th><th class=\"num\">Linha</th>")
-                    .append("<th>Nome no arquivo 2</th><th class=\"num\">Linha</th>")
-                    .append("<th>Data</th></tr>");
-            for (NomeIgual igual : grafiaDiferente) {
-                html.append("<tr><td>").append(escapar(igual.nome1())).append("</td><td class=\"num\">")
-                        .append(igual.linha1()).append("</td><td>").append(escapar(igual.nome2()))
-                        .append("</td><td class=\"num\">").append(igual.linha2())
-                        .append("</td><td>").append(escapar(textoData(igual.datas1(), igual.datas2())))
-                        .append("</td></tr>");
-            }
+        if (secoes.contains(SecaoRelatorio.RESUMO)) {
+            html.append('<').append(tag).append(">Resumo</").append(tag).append('>');
+            html.append("<table><tr><th>Item</th><th class=\"num\">Quantidade</th></tr>");
+            linhaResumo(html, "Nomes iguais (idênticos)", resultado.quantidadeIguaisIdenticos());
+            linhaResumo(html, "Iguais com grafia diferente", resultado.quantidadeIguaisComGrafiaDiferente());
+            linhaResumo(html, "Iguais com exames/convênios diferentes", resultado.quantidadeDadosDiferentes());
+            linhaResumo(html, "Somente no arquivo 1", resultado.somente1().size());
+            linhaResumo(html, "Somente no arquivo 2", resultado.somente2().size());
+            linhaResumo(html, "Semelhantes (possível mesmo nome)", resultado.semelhantes().size());
+            linhaResumo(html, "Duplicados no arquivo 1", resultado.duplicados1().size());
+            linhaResumo(html, "Duplicados no arquivo 2", resultado.duplicados2().size());
             html.append("</table>");
         }
 
-        tabelaSomente(html, tag, "Somente no arquivo 1", resultado.origem1(), resultado.somente1());
-        tabelaSomente(html, tag, "Somente no arquivo 2", resultado.origem2(), resultado.somente2());
-
-        if (!resultado.iguais().isEmpty()) {
-            html.append('<').append(tag).append(">Nomes iguais e exames/convênios (")
-                    .append(resultado.iguais().size()).append(")</").append(tag).append('>');
-            html.append("<table><tr><th>Nome no arquivo 1</th><th>Exames 1</th><th>Convênios 1</th>")
-                    .append("<th>Nome no arquivo 2</th><th>Exames 2</th><th>Convênios 2</th>")
-                    .append("<th>Situação</th><th>Data</th></tr>");
-            for (NomeIgual igual : resultado.iguais()) {
-                html.append("<tr><td>").append(escapar(igual.nome1())).append("</td>")
-                        .append("<td>").append(escapar(textoLista(igual.exames1()))).append("</td>")
-                        .append("<td>").append(escapar(textoLista(igual.convenios1()))).append("</td>")
-                        .append("<td>").append(escapar(igual.nome2())).append("</td>")
-                        .append("<td>").append(escapar(textoLista(igual.exames2()))).append("</td>")
-                        .append("<td>").append(escapar(textoLista(igual.convenios2()))).append("</td>")
-                        .append("<td>").append(escapar(situacao(igual, resultado))).append("</td>")
-                        .append("<td>").append(escapar(textoData(igual.datas1(), igual.datas2())))
-                        .append("</td></tr>");
+        if (secoes.contains(SecaoRelatorio.IGUAIS)) {
+            List<NomeIgual> grafiaDiferente = resultado.iguais().stream()
+                    .filter(NomeIgual::grafiaDiferente)
+                    .toList();
+            if (!grafiaDiferente.isEmpty()) {
+                html.append('<').append(tag).append(">Iguais com grafia diferente (")
+                        .append(grafiaDiferente.size()).append(")</").append(tag).append('>');
+                html.append("<table><tr><th>Nome no arquivo 1</th><th class=\"num\">Linha</th>")
+                        .append("<th>Nome no arquivo 2</th><th class=\"num\">Linha</th>")
+                        .append("<th>Data</th></tr>");
+                for (NomeIgual igual : grafiaDiferente) {
+                    html.append("<tr><td>").append(escapar(igual.nome1())).append("</td><td class=\"num\">")
+                            .append(igual.linha1()).append("</td><td>").append(escapar(igual.nome2()))
+                            .append("</td><td class=\"num\">").append(igual.linha2())
+                            .append("</td><td>").append(escapar(textoData(igual.datas1(), igual.datas2())))
+                            .append("</td></tr>");
+                }
+                html.append("</table>");
             }
-            html.append("</table>");
+
+            if (!resultado.iguais().isEmpty()) {
+                html.append('<').append(tag).append(">Nomes iguais e exames/convênios (")
+                        .append(resultado.iguais().size()).append(")</").append(tag).append('>');
+                html.append("<table><tr><th>Nome no arquivo 1</th><th>Exames 1</th><th>Convênios 1</th>")
+                        .append("<th>Nome no arquivo 2</th><th>Exames 2</th><th>Convênios 2</th>")
+                        .append("<th>Situação</th><th>Data</th></tr>");
+                for (NomeIgual igual : resultado.iguais()) {
+                    html.append("<tr><td>").append(escapar(igual.nome1())).append("</td>")
+                            .append("<td>").append(escapar(textoLista(igual.exames1()))).append("</td>")
+                            .append("<td>").append(escapar(textoLista(igual.convenios1()))).append("</td>")
+                            .append("<td>").append(escapar(igual.nome2())).append("</td>")
+                            .append("<td>").append(escapar(textoLista(igual.exames2()))).append("</td>")
+                            .append("<td>").append(escapar(textoLista(igual.convenios2()))).append("</td>")
+                            .append("<td>").append(escapar(situacao(igual, resultado))).append("</td>")
+                            .append("<td>").append(escapar(textoData(igual.datas1(), igual.datas2())))
+                            .append("</td></tr>");
+                }
+                html.append("</table>");
+            }
         }
 
-        if (!resultado.semelhantes().isEmpty()) {
+        if (secoes.contains(SecaoRelatorio.SOMENTE1)) {
+            tabelaSomente(html, tag, rotulo(rotulos, SecaoRelatorio.SOMENTE1),
+                    resultado.origem1(), resultado.somente1());
+        }
+        if (secoes.contains(SecaoRelatorio.SOMENTE2)) {
+            tabelaSomente(html, tag, rotulo(rotulos, SecaoRelatorio.SOMENTE2),
+                    resultado.origem2(), resultado.somente2());
+        }
+
+        if (secoes.contains(SecaoRelatorio.SEMELHANTES) && !resultado.semelhantes().isEmpty()) {
             html.append('<').append(tag).append(">Nomes semelhantes (")
                     .append(resultado.semelhantes().size()).append(")</").append(tag).append('>');
             html.append("<table><tr><th>Nome no arquivo 1</th><th class=\"num\">Linha</th>")
@@ -678,26 +941,34 @@ public final class ExportadorRelatorio {
             html.append("</table>");
         }
 
-        tabelaDuplicados(html, tag, "Duplicados no arquivo 1", resultado.origem1(), resultado.duplicados1());
-        tabelaDuplicados(html, tag, "Duplicados no arquivo 2", resultado.origem2(), resultado.duplicados2());
-
-        List<ConferenciaExame> conferencias = ConferenciaExames.gerar(resultado, limiarExames);
-        if (!conferencias.isEmpty()) {
-            html.append('<').append(tag).append(">Conferência de exames (")
-                    .append(conferencias.size()).append(")</").append(tag).append('>');
-            html.append("<table><tr><th>Nome</th><th>Exame</th><th>Feito</th><th>Motivo</th>")
-                    .append("<th>Data</th></tr>");
-            for (ConferenciaExame conferencia : conferencias) {
-                html.append("<tr><td>").append(escapar(conferencia.paciente())).append("</td><td>")
-                        .append(escapar(conferencia.exame())).append("</td><td>")
-                        .append(conferencia.feitoTexto()).append("</td><td>")
-                        .append(escapar(conferencia.motivo())).append("</td><td>")
-                        .append(escapar(conferencia.dataTexto())).append("</td></tr>");
-            }
-            html.append("</table>");
+        if (secoes.contains(SecaoRelatorio.DUPLICADOS)) {
+            tabelaDuplicados(html, tag, "Duplicados no arquivo 1", resultado.origem1(),
+                    resultado.duplicados1());
+            tabelaDuplicados(html, tag, "Duplicados no arquivo 2", resultado.origem2(),
+                    resultado.duplicados2());
         }
 
-        if (resultado.iguais().isEmpty()) {
+        if (secoes.contains(SecaoRelatorio.CONFERENCIA)) {
+            List<ConferenciaExame> conferencias = ConferenciaExames.gerar(resultado, limiarExames);
+            if (!conferencias.isEmpty()) {
+                html.append('<').append(tag).append('>')
+                        .append(escapar(rotulo(rotulos, SecaoRelatorio.CONFERENCIA)))
+                        .append(" (").append(conferencias.size()).append(")</")
+                        .append(tag).append('>');
+                html.append("<table><tr><th>Nome</th><th>Exame</th><th>Feito</th><th>Motivo</th>")
+                        .append("<th>Data</th></tr>");
+                for (ConferenciaExame conferencia : conferencias) {
+                    html.append("<tr><td>").append(escapar(conferencia.paciente())).append("</td><td>")
+                            .append(escapar(conferencia.exame())).append("</td><td>")
+                            .append(conferencia.feitoTexto()).append("</td><td>")
+                            .append(escapar(conferencia.motivo())).append("</td><td>")
+                            .append(escapar(conferencia.dataTexto())).append("</td></tr>");
+                }
+                html.append("</table>");
+            }
+        }
+
+        if (secoes.contains(SecaoRelatorio.IGUAIS) && resultado.iguais().isEmpty()) {
             html.append("<p class=\"info\">Não há nomes em comum entre os arquivos.</p>");
         }
     }

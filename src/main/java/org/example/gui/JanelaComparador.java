@@ -20,6 +20,7 @@ import org.example.modelo.FonteNomes;
 import org.example.modelo.RegistroNome;
 import org.example.modelo.TipoArquivo;
 import org.example.relatorio.ExportadorRelatorio;
+import org.example.relatorio.SecaoRelatorio;
 import org.example.servico.ParametrosComparacao;
 import org.example.servico.ServicoComparacao;
 
@@ -108,6 +109,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -1544,6 +1546,21 @@ public final class JanelaComparador extends JFrame {
         return "resultado-anterior.csv".equals(nome) ? "Resultado anterior" : nome;
     }
 
+    private static String nomeArquivoSemExtensao(FonteNomes fonte) {
+        String nome = fonte.arquivo().getFileName().toString();
+        int ponto = nome.lastIndexOf('.');
+        String base = ponto > 0 ? nome.substring(0, ponto) : nome;
+        return base.isBlank() ? "novo arquivo" : base;
+    }
+
+    private static String nomeArquivoCurto(FonteNomes fonte) {
+        String nome = nomeArquivoSemExtensao(fonte);
+        if (nome.length() <= 14) {
+            return nome;
+        }
+        return nome.substring(0, 13).stripTrailing() + "…";
+    }
+
     private static String valorOuPadrao(String valor) {
         return valor == null || valor.isBlank() ? "não se aplica" : valor;
     }
@@ -1611,7 +1628,7 @@ public final class JanelaComparador extends JFrame {
                 .toList();
         String tituloConferencia = resultado.examesComparaveis()
                 ? "Conferência de exames (" + conferencias.size() + ")"
-                : "Conferência (indisponível)";
+                : "Conferência (n/d)";
         abas.addTab(tituloConferencia, criarTabela(
                 new String[]{"Nome", "Exame", "Feito", "Motivo", "Data"},
                 new Class<?>[]{String.class, String.class, String.class, String.class,
@@ -1622,23 +1639,37 @@ public final class JanelaComparador extends JFrame {
                 .map(registro -> new Object[]{registro.linha(), registro.original(),
                         registro.exame(), registro.convenio(), Datas.ouTraco(registro.data())})
                 .toList();
-        abas.addTab((anterior ? "Só no anterior ("
-                : "Somente no arquivo 1 (") + somente1.size() + ")", criarTabela(
+        String tituloSomente1 = anterior
+                ? "Só no Resultado anterior (" + somente1.size() + ")"
+                : "Somente no arquivo 1 (" + somente1.size() + ")";
+        abas.addTab(tituloSomente1, criarTabela(
                 new String[]{"Linha", "Nome", "Exame", "Convênio", "Data"},
                 new Class<?>[]{Integer.class, String.class, String.class, String.class,
                         String.class},
                 somente1, new int[]{70, 300, 300, 120, 120}));
+        if (anterior) {
+            abas.setToolTipTextAt(abas.getTabCount() - 1,
+                    "Registros que estão no Resultado anterior (congelado) e não estão no novo arquivo.");
+        }
 
         List<Object[]> somente2 = resultado.somente2().stream()
                 .map(registro -> new Object[]{registro.linha(), registro.original(),
                         registro.exame(), registro.convenio(), Datas.ouTraco(registro.data())})
                 .toList();
-        abas.addTab((anterior ? "Só no novo ("
-                : "Somente no arquivo 2 (") + somente2.size() + ")", criarTabela(
+        String nomeNovo = nomeArquivoCurto(resultado.origem2());
+        String tituloSomente2 = anterior
+                ? "Só no " + nomeNovo + " (" + somente2.size() + ")"
+                : "Somente no arquivo 2 (" + somente2.size() + ")";
+        abas.addTab(tituloSomente2, criarTabela(
                 new String[]{"Linha", "Nome", "Exame", "Convênio", "Data"},
                 new Class<?>[]{Integer.class, String.class, String.class, String.class,
                         String.class},
                 somente2, new int[]{70, 300, 300, 120, 120}));
+        if (anterior) {
+            abas.setToolTipTextAt(abas.getTabCount() - 1,
+                    "Registros que estão no arquivo " + resultado.origem2().arquivo().getFileName()
+                            + " e não estavam no Resultado anterior.");
+        }
 
         List<Object[]> semelhantes = resultado.semelhantes().stream()
                 .map(par -> new Object[]{
@@ -2254,8 +2285,10 @@ public final class JanelaComparador extends JFrame {
      * Monta uma comparação com apenas o resultado selecionado no seletor.
      * Assim, o relatório reflete exatamente o que está sendo exibido na tela.
      */
-    private ComparacaoMultipla comparacaoParaExportar() {
-        int indice = comboAbasResultado.getSelectedIndex();
+    private ComparacaoMultipla comparacaoParaExportar(int indice) {
+        if (indice < 0 || indice >= comparacaoAtual.resultados().size()) {
+            indice = comboAbasResultado.getSelectedIndex();
+        }
         if (indice < 0 || indice >= comparacaoAtual.resultados().size()) {
             indice = 0;
         }
@@ -2264,8 +2297,46 @@ public final class JanelaComparador extends JFrame {
                 List.of(comparacaoAtual.rotulo(indice)));
     }
 
+    private List<DialogoExportarRelatorio.OpcaoComparacao> opcoesExportacao() {
+        List<DialogoExportarRelatorio.OpcaoComparacao> opcoes = new ArrayList<>();
+        for (int i = 0; i < comparacaoAtual.resultados().size(); i++) {
+            ResultadoComparacao resultado = comparacaoAtual.resultados().get(i);
+            boolean anterior = comparacaoComResultadoAnterior(resultado);
+            Map<SecaoRelatorio, String> rotulos = new EnumMap<>(SecaoRelatorio.class);
+            rotulos.put(SecaoRelatorio.RESUMO, "Resumo");
+            rotulos.put(SecaoRelatorio.IGUAIS, "Iguais");
+            rotulos.put(SecaoRelatorio.CONFERENCIA, resultado.examesComparaveis()
+                    ? "Conferência de exames"
+                    : "Conferência (n/d)");
+            rotulos.put(SecaoRelatorio.SOMENTE1, anterior
+                    ? "Só no Resultado anterior"
+                    : "Somente no arquivo 1");
+            rotulos.put(SecaoRelatorio.SOMENTE2, anterior
+                    ? "Só no " + nomeArquivoCurto(resultado.origem2())
+                    : "Somente no arquivo 2");
+            rotulos.put(SecaoRelatorio.SEMELHANTES, "Semelhantes");
+            rotulos.put(SecaoRelatorio.DUPLICADOS, "Duplicados");
+            rotulos.put(SecaoRelatorio.CONSOLIDADO, "Consolidado");
+
+            boolean consolidadoDisponivel = anterior && !fontesConsolidado(resultado).isEmpty();
+            String rotulo = (i + 1) + ". " + comparacaoAtual.rotulo(i)
+                    + (resultado.temDiferencas() ? " • com diferenças" : " • sem diferenças");
+            opcoes.add(new DialogoExportarRelatorio.OpcaoComparacao(
+                    rotulo, rotulos, consolidadoDisponivel));
+        }
+        return opcoes;
+    }
+
     private void exportarRelatorio() {
-        if (comparacaoAtual == null) {
+        if (comparacaoAtual == null || comparacaoAtual.resultados().isEmpty()) {
+            return;
+        }
+
+        List<DialogoExportarRelatorio.OpcaoComparacao> opcoes = opcoesExportacao();
+        DialogoExportarRelatorio.EscolhaExportacao escolha =
+                DialogoExportarRelatorio.escolher(this, opcoes,
+                        comboAbasResultado.getSelectedIndex());
+        if (escolha == null) {
             return;
         }
 
@@ -2309,7 +2380,23 @@ public final class JanelaComparador extends JFrame {
         }
 
         try {
-            ExportadorRelatorio.exportar(comparacaoParaExportar(), destino, limiarExames());
+            int indice = Math.max(0, Math.min(escolha.comparacao(),
+                    comparacaoAtual.resultados().size() - 1));
+            ResultadoComparacao escolhido = comparacaoAtual.resultados().get(indice);
+            ConsolidadoNomes consolidado = null;
+            if (comparacaoComResultadoAnterior(escolhido)) {
+                List<FonteNomes> fontes = fontesConsolidado(escolhido);
+                if (!fontes.isEmpty()) {
+                    consolidado = ConsolidadoNomes.consolidar(
+                            fontes.toArray(FonteNomes[]::new));
+                }
+            }
+            Map<SecaoRelatorio, String> rotulos = opcoes.get(indice).rotulosSecoes();
+            ExportadorRelatorio.exportar(comparacaoParaExportar(indice),
+                    destino, limiarExames(), escolha.secoes(), consolidado, rotulos);
+            if (!comparacaoAtual.unica()) {
+                comboAbasResultado.setSelectedIndex(indice);
+            }
             ultimoDiretorio = destino.toAbsolutePath().getParent();
             rotuloStatus.setText("Relatório salvo em: " + destino.toAbsolutePath());
             int resposta = JOptionPane.showConfirmDialog(this,
@@ -2445,38 +2532,7 @@ public final class JanelaComparador extends JFrame {
     }
 
     private void mostrarComoFunciona() {
-        String mensagem = """
-                <html><body style='width: 420px'>
-                <b>1. Escolha os arquivos</b><br>
-                Selecione dois arquivos CSV, duas planilhas XLSX ou um de cada tipo.
-                Você também pode arrastar os arquivos para os campos.<br><br>
-                <b>2. Tipo, aba e coluna de nomes</b><br>
-                O tipo é identificado pela extensão, mas você pode escolher CSV ou XLSX
-                manualmente. Para planilhas, escolha uma aba ou marque
-                <i>Comparar todas as abas</i>; nesse caso o resultado mostra cada aba
-                separadamente. O programa tenta identificar a coluna de nomes
-                automaticamente; se necessário, informe o nome ou o número da coluna,
-                começando em 1.<br><br>
-                <b>3. Comparação</b><br>
-                Os nomes são comparados sem acentos, sem diferença de maiúsculas/minúsculas
-                e sem espaços extras. Nomes parecidos, como erros de digitação ou sobrenomes
-                adicionais, aparecem na aba <i>Semelhantes</i>.<br><br>
-                <b>4. Resultado</b><br>
-                Veja o resumo e as abas. Cada aba tem a barra <i>Filtrar</i>, que busca por texto
-                em todas as colunas ou em uma coluna específica (tecla de atalho: Ctrl+F).
-                Use o botão <b>+</b> para abrir outra caixa de pesquisa ao lado; os filtros são
-                combinados com <b>E</b>. Se as caixas não couberem na janela, use a barra de
-                rolagem horizontal para deslizar.
-                Quando os arquivos têm uma coluna de data, ela aparece na última coluna das abas.
-                A aba <i>Conferência de exames</i> mostra, por paciente e
-                exame, se o procedimento consta nos dois arquivos e o motivo. Em
-                <i>Opções avançadas</i>, o campo <i>Semelhança de exames (%)</i> ajusta o quanto
-                os nomes dos exames podem diferir (padrão: 80%). Se quiser, exporte para
-                XLSX (uma planilha por aba), HTML, CSV ou TXT.
-                </body></html>
-                """;
-        JOptionPane.showMessageDialog(this, mensagem, "Como funciona",
-                JOptionPane.INFORMATION_MESSAGE);
+        new DialogoComoFunciona(this).setVisible(true);
     }
 
     private void mostrarSobre() {
