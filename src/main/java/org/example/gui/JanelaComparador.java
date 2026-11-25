@@ -1726,7 +1726,9 @@ public final class JanelaComparador extends JFrame {
         for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
             Object[] valores = new Object[colunas.length];
             valores[0] = linha.nome();
-            valores[1] = linha.exames();
+            valores[1] = linha.exames().isEmpty()
+                    ? "—"
+                    : String.join("\n", linha.exames());
             int coluna = 2;
             for (int i = 0; i < origens; i++) {
                 valores[coluna++] = textoOuTraco(linha.conveniosPorOrigem().get(i));
@@ -1849,6 +1851,24 @@ public final class JanelaComparador extends JFrame {
         return texto.isEmpty() ? "—" : texto;
     }
 
+    /**
+     * Ajusta a altura de cada linha conforme a quantidade de exames exibida em
+     * várias linhas na coluna Exames.
+     */
+    private static void ajustarAlturasExames(JTable tabela, int colunaExames) {
+        if (colunaExames < 0) {
+            return;
+        }
+        int alturaLinha = tabela.getFontMetrics(tabela.getFont()).getHeight();
+        for (int linha = 0; linha < tabela.getRowCount(); linha++) {
+            Object valor = tabela.getValueAt(linha, colunaExames);
+            int linhas = valor == null
+                    ? 1
+                    : Math.max(1, String.valueOf(valor).split("\n", -1).length);
+            tabela.setRowHeight(linha, Math.max(24, linhas * alturaLinha + 6));
+        }
+    }
+
     private JPanel criarTabela(String[] colunas, Class<?>[] tipos, List<Object[]> dados,
                                int[] larguras) {
         return criarTabela(colunas, tipos, dados, larguras, false);
@@ -1881,6 +1901,15 @@ public final class JanelaComparador extends JFrame {
             modelo.addRow(linha);
         }
 
+        int colunaExames = -1;
+        for (int i = 0; i < colunas.length; i++) {
+            if ("Exames".equals(colunas[i])) {
+                colunaExames = i;
+                break;
+            }
+        }
+        final int colunaExamesFinal = colunaExames;
+
         JTable tabela = new JTable(modelo) {
             @Override
             public String getToolTipText(MouseEvent evento) {
@@ -1911,6 +1940,12 @@ public final class JanelaComparador extends JFrame {
         tabela.setDefaultRenderer(Integer.class, new CelulaRenderer(SwingConstants.RIGHT));
         for (int i = 0; i < larguras.length && i < tabela.getColumnModel().getColumnCount(); i++) {
             tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
+        }
+        if (colunaExames >= 0) {
+            tabela.getColumnModel().getColumn(colunaExames).setCellRenderer(new ExamesRenderer());
+            ajustarAlturasExames(tabela, colunaExames);
+            sorter.addRowSorterListener(evento -> SwingUtilities.invokeLater(
+                    () -> ajustarAlturasExames(tabela, colunaExamesFinal)));
         }
         for (int i = 0; i < colunas.length; i++) {
             if ("Situação".equals(colunas[i]) || "Motivo".equals(colunas[i])) {
@@ -2755,6 +2790,32 @@ public final class JanelaComparador extends JFrame {
         @Override
         public int getIconHeight() {
             return tamanho;
+        }
+    }
+
+    /**
+     * Renderer da coluna Exames: mostra cada exame em uma linha, como no Excel.
+     */
+    private static final class ExamesRenderer extends javax.swing.JTextArea
+            implements TableCellRenderer {
+
+        private ExamesRenderer() {
+            setLineWrap(false);
+            setEditable(false);
+            setOpaque(true);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable tabela, Object valor,
+                                                       boolean selecionado, boolean comFoco,
+                                                       int linha, int coluna) {
+            setText(valor == null ? "" : valor.toString());
+            setFont(tabela.getFont());
+            setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+            setBackground(selecionado ? tabela.getSelectionBackground()
+                    : (linha % 2 == 0 ? Color.WHITE : new Color(249, 250, 251)));
+            setForeground(selecionado ? tabela.getSelectionForeground() : tabela.getForeground());
+            return this;
         }
     }
 

@@ -179,9 +179,9 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
   Datas equivalentes em formatos diferentes (`19/10/2026` e `10/19/26`) são normalizadas
   para `dd/MM/yyyy`, mas continuam aparecendo na coluna de cada arquivo. A coluna **Data**
   de um arquivo só é exibida quando ele possui pelo menos uma data preenchida; as colunas
-  visíveis são numeradas em sequência (**Data 1**, **Data 2**...). Nomes com pequenos erros
-  de grafia (uma letra trocada, faltando ou sobrando, ou partículas repetidas) são agrupados
-  como o mesmo paciente.
+  visíveis são numeradas em sequência (**Data 1**, **Data 2**...). Na coluna **Exames**,
+  cada exame aparece em uma linha. Nomes com pequenos erros de grafia (uma letra trocada,
+  faltando ou sobrando, ou partículas repetidas) são agrupados como o mesmo paciente.
 - Os cartões de resumo passam a usar os nomes **Nomes iguais**, **Só no anterior** e
   **Só no novo**, deixando claro o que pertence ao resultado congelado e o que veio do novo
   arquivo.
