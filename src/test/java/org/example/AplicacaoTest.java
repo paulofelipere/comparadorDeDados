@@ -123,7 +123,7 @@ class AplicacaoTest {
             assertEquals("Duplicados", livro.getSheetName(6));
 
             Sheet iguais = livro.getSheet("Iguais");
-            assertEquals("Nome no arquivo 1", iguais.getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Nome — xlsx1", iguais.getRow(0).getCell(0).getStringCellValue());
             assertEquals("Data", iguais.getRow(0).getCell(9).getStringCellValue());
             assertEquals("25/08/2026", iguais.getRow(1).getCell(9).getStringCellValue());
 

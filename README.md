@@ -104,8 +104,9 @@ A janela permite:
 - escolher o delimitador/codificação dos CSVs;
 - ligar/desligar a busca por nomes parecidos e ajustar o limiar de similaridade;
 - ver o resumo em cartões (iguais, grafia diferente, exclusivos, semelhantes e duplicados);
-- revisar os detalhes nas abas **Iguais**, **Somente no arquivo 1**, **Somente no arquivo 2**,
-  **Semelhantes** e **Duplicados**, com ordenação pelas colunas;
+- revisar os detalhes nas abas **Iguais**, **Só em <arquivo>**, **Semelhantes** e
+  **Duplicados**, com ordenação pelas colunas. Os títulos das colunas usam o nome do arquivo
+  no lugar de **Arquivo 1/2** e **Exames 1/2**;
 - visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
 - exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
 - gerar os arquivos de exemplo com um clique;

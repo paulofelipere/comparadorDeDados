@@ -347,8 +347,16 @@ public final class ExportadorRelatorio {
                 .setCellValue("Gerado em " + DATA_HORA.format(LocalDateTime.now()));
         linha++;
 
+        boolean unica = comparacao.unica();
+        String nome1 = unica && !comparacao.resultados().isEmpty()
+                ? nomeFonteColuna(comparacao.resultados().get(0).origem1())
+                : "Arquivo 1";
+        String nome2 = unica && !comparacao.resultados().isEmpty()
+                ? nomeFonteColuna(comparacao.resultados().get(0).origem2())
+                : "Arquivo 2";
+
         escreverCabecalho(aba, linha++, cabecalho,
-                "Comparação", "Iguais", "Só no arquivo 1", "Só no arquivo 2",
+                "Comparação", "Iguais", "Só em " + nome1, "Só em " + nome2,
                 "Semelhantes", "Duplicados 1", "Duplicados 2", "Com diferenças");
         for (int i = 0; i < comparacao.resultados().size(); i++) {
             ResultadoComparacao resultado = comparacao.resultados().get(i);
@@ -369,8 +377,8 @@ public final class ExportadorRelatorio {
         celulaSubtitulo.setCellValue("Arquivos comparados");
         celulaSubtitulo.setCellStyle(estiloTitulo(livro));
         escreverCabecalho(aba, linha++, cabecalho,
-                "Comparação", "Arquivo 1", "Aba 1", "Registros 1",
-                "Arquivo 2", "Aba 2", "Registros 2");
+                "Comparação", nome1, "Aba 1", "Registros 1",
+                nome2, "Aba 2", "Registros 2");
         for (int i = 0; i < comparacao.resultados().size(); i++) {
             ResultadoComparacao resultado = comparacao.resultados().get(i);
             Row item = aba.createRow(linha++);
@@ -391,10 +399,16 @@ public final class ExportadorRelatorio {
 
     private static void criarAbaIguais(Workbook livro, ComparacaoMultipla comparacao,
                                        boolean multipla, CellStyle cabecalho) {
+        String nome1 = "Arquivo 1";
+        String nome2 = "Arquivo 2";
+        if (!multipla && !comparacao.resultados().isEmpty()) {
+            nome1 = nomeFonteColuna(comparacao.resultados().get(0).origem1());
+            nome2 = nomeFonteColuna(comparacao.resultados().get(0).origem2());
+        }
         Sheet aba = iniciarAba(livro, "Iguais", cabecalho,
-                comRotulo(multipla, "Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
-                        "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Situação",
-                        "Data"),
+                comRotulo(multipla, "Nome — " + nome1, "Linha", "Exames — " + nome1,
+                        "Convênios — " + nome1, "Nome — " + nome2, "Linha",
+                        "Exames — " + nome2, "Convênios — " + nome2, "Situação", "Data"),
                 comRotulo(multipla, 32, 8, 32, 18, 32, 8, 32, 18, 40, 24));
         int linha = 1;
         for (int i = 0; i < comparacao.resultados().size(); i++) {
@@ -467,9 +481,16 @@ public final class ExportadorRelatorio {
 
     private static void criarAbaSemelhantes(Workbook livro, ComparacaoMultipla comparacao,
                                             boolean multipla, CellStyle cabecalho) {
+        String nome1 = "Arquivo 1";
+        String nome2 = "Arquivo 2";
+        if (!multipla && !comparacao.resultados().isEmpty()) {
+            nome1 = nomeFonteColuna(comparacao.resultados().get(0).origem1());
+            nome2 = nomeFonteColuna(comparacao.resultados().get(0).origem2());
+        }
         Sheet aba = iniciarAba(livro, "Semelhantes", cabecalho,
-                comRotulo(multipla, "Nome no arquivo 1", "Linha", "Exames 1", "Convênios 1",
-                        "Nome no arquivo 2", "Linha", "Exames 2", "Convênios 2", "Similaridade",
+                comRotulo(multipla, "Nome — " + nome1, "Linha", "Exames — " + nome1,
+                        "Convênios — " + nome1, "Nome — " + nome2, "Linha",
+                        "Exames — " + nome2, "Convênios — " + nome2, "Similaridade",
                         "Data"),
                 comRotulo(multipla, 30, 8, 28, 16, 30, 8, 28, 16, 12, 24));
         int linha = 1;
@@ -504,11 +525,11 @@ public final class ExportadorRelatorio {
             ResultadoComparacao resultado = comparacao.resultados().get(i);
             for (Duplicado duplicado : resultado.duplicados1()) {
                 linha = escreverDuplicado(aba, linha, multipla, comparacao.rotulo(i),
-                        "Arquivo 1", duplicado);
+                        nomeFonteColuna(resultado.origem1()), duplicado);
             }
             for (Duplicado duplicado : resultado.duplicados2()) {
                 linha = escreverDuplicado(aba, linha, multipla, comparacao.rotulo(i),
-                        "Arquivo 2", duplicado);
+                        nomeFonteColuna(resultado.origem2()), duplicado);
             }
         }
         terminarAba(aba, linha);
@@ -670,6 +691,18 @@ public final class ExportadorRelatorio {
         return "resultado-anterior.csv".equals(nome)
                 ? "Resultado anterior (congelado)"
                 : nome;
+    }
+
+    private static String nomeFonteColuna(FonteNomes fonte) {
+        String nome = nomeFonte(fonte);
+        int ponto = nome.lastIndexOf('.');
+        if (ponto > 0) {
+            nome = nome.substring(0, ponto);
+        }
+        if (nome.length() > 20) {
+            nome = nome.substring(0, 19).stripTrailing() + "…";
+        }
+        return nome;
     }
 
     private static String[] comRotulo(boolean multipla, String... colunas) {
@@ -846,11 +879,13 @@ public final class ExportadorRelatorio {
                                        Set<SecaoRelatorio> secoes,
                                        Map<SecaoRelatorio, String> rotulos) {
         String tag = multipla ? "h3" : "h2";
+        String nome1 = nomeFonteColuna(resultado.origem1());
+        String nome2 = nomeFonteColuna(resultado.origem2());
         if (!multipla) {
             html.append("<h2>Arquivos</h2>");
         }
-        anexarInfoArquivos(html, resultado.origem1(), "Arquivo 1");
-        anexarInfoArquivos(html, resultado.origem2(), "Arquivo 2");
+        anexarInfoArquivos(html, resultado.origem1(), nome1);
+        anexarInfoArquivos(html, resultado.origem2(), nome2);
 
         if (secoes.contains(SecaoRelatorio.RESUMO)) {
             html.append('<').append(tag).append(">Resumo</").append(tag).append('>');
@@ -858,11 +893,11 @@ public final class ExportadorRelatorio {
             linhaResumo(html, "Nomes iguais (idênticos)", resultado.quantidadeIguaisIdenticos());
             linhaResumo(html, "Iguais com grafia diferente", resultado.quantidadeIguaisComGrafiaDiferente());
             linhaResumo(html, "Iguais com exames/convênios diferentes", resultado.quantidadeDadosDiferentes());
-            linhaResumo(html, "Somente no arquivo 1", resultado.somente1().size());
-            linhaResumo(html, "Somente no arquivo 2", resultado.somente2().size());
+            linhaResumo(html, rotulo(rotulos, SecaoRelatorio.SOMENTE1), resultado.somente1().size());
+            linhaResumo(html, rotulo(rotulos, SecaoRelatorio.SOMENTE2), resultado.somente2().size());
             linhaResumo(html, "Semelhantes (possível mesmo nome)", resultado.semelhantes().size());
-            linhaResumo(html, "Duplicados no arquivo 1", resultado.duplicados1().size());
-            linhaResumo(html, "Duplicados no arquivo 2", resultado.duplicados2().size());
+            linhaResumo(html, "Duplicados — " + nome1, resultado.duplicados1().size());
+            linhaResumo(html, "Duplicados — " + nome2, resultado.duplicados2().size());
             html.append("</table>");
         }
 
@@ -873,8 +908,10 @@ public final class ExportadorRelatorio {
             if (!grafiaDiferente.isEmpty()) {
                 html.append('<').append(tag).append(">Iguais com grafia diferente (")
                         .append(grafiaDiferente.size()).append(")</").append(tag).append('>');
-                html.append("<table><tr><th>Nome no arquivo 1</th><th class=\"num\">Linha</th>")
-                        .append("<th>Nome no arquivo 2</th><th class=\"num\">Linha</th>")
+                html.append("<table><tr><th>Nome — ").append(escapar(nome1))
+                        .append("</th><th class=\"num\">Linha</th>")
+                        .append("<th>Nome — ").append(escapar(nome2))
+                        .append("</th><th class=\"num\">Linha</th>")
                         .append("<th>Data</th></tr>");
                 for (NomeIgual igual : grafiaDiferente) {
                     html.append("<tr><td>").append(escapar(igual.nome1())).append("</td><td class=\"num\">")
@@ -889,9 +926,13 @@ public final class ExportadorRelatorio {
             if (!resultado.iguais().isEmpty()) {
                 html.append('<').append(tag).append(">Nomes iguais e exames/convênios (")
                         .append(resultado.iguais().size()).append(")</").append(tag).append('>');
-                html.append("<table><tr><th>Nome no arquivo 1</th><th>Exames 1</th><th>Convênios 1</th>")
-                        .append("<th>Nome no arquivo 2</th><th>Exames 2</th><th>Convênios 2</th>")
-                        .append("<th>Situação</th><th>Data</th></tr>");
+                html.append("<table><tr><th>Nome — ").append(escapar(nome1))
+                        .append("</th><th>Exames — ").append(escapar(nome1))
+                        .append("</th><th>Convênios — ").append(escapar(nome1))
+                        .append("</th><th>Nome — ").append(escapar(nome2))
+                        .append("</th><th>Exames — ").append(escapar(nome2))
+                        .append("</th><th>Convênios — ").append(escapar(nome2))
+                        .append("</th><th>Situação</th><th>Data</th></tr>");
                 for (NomeIgual igual : resultado.iguais()) {
                     html.append("<tr><td>").append(escapar(igual.nome1())).append("</td>")
                             .append("<td>").append(escapar(textoLista(igual.exames1()))).append("</td>")
@@ -919,11 +960,15 @@ public final class ExportadorRelatorio {
         if (secoes.contains(SecaoRelatorio.SEMELHANTES) && !resultado.semelhantes().isEmpty()) {
             html.append('<').append(tag).append(">Nomes semelhantes (")
                     .append(resultado.semelhantes().size()).append(")</").append(tag).append('>');
-            html.append("<table><tr><th>Nome no arquivo 1</th><th class=\"num\">Linha</th>")
-                    .append("<th>Exames 1</th><th>Convênios 1</th>")
-                    .append("<th>Nome no arquivo 2</th><th class=\"num\">Linha</th>")
-                    .append("<th>Exames 2</th><th>Convênios 2</th>")
-                    .append("<th class=\"num\">Similaridade</th><th>Data</th></tr>");
+            html.append("<table><tr><th>Nome — ").append(escapar(nome1))
+                    .append("</th><th class=\"num\">Linha</th>")
+                    .append("<th>Exames — ").append(escapar(nome1))
+                    .append("</th><th>Convênios — ").append(escapar(nome1))
+                    .append("</th><th>Nome — ").append(escapar(nome2))
+                    .append("</th><th class=\"num\">Linha</th>")
+                    .append("<th>Exames — ").append(escapar(nome2))
+                    .append("</th><th>Convênios — ").append(escapar(nome2))
+                    .append("</th><th class=\"num\">Similaridade</th><th>Data</th></tr>");
             for (ParSemelhante par : resultado.semelhantes()) {
                 html.append("<tr><td>").append(escapar(par.nome1())).append("</td><td class=\"num\">")
                         .append(par.linha1()).append("</td>")
@@ -942,9 +987,9 @@ public final class ExportadorRelatorio {
         }
 
         if (secoes.contains(SecaoRelatorio.DUPLICADOS)) {
-            tabelaDuplicados(html, tag, "Duplicados no arquivo 1", resultado.origem1(),
+            tabelaDuplicados(html, tag, "Duplicados — " + nome1, resultado.origem1(),
                     resultado.duplicados1());
-            tabelaDuplicados(html, tag, "Duplicados no arquivo 2", resultado.origem2(),
+            tabelaDuplicados(html, tag, "Duplicados — " + nome2, resultado.origem2(),
                     resultado.duplicados2());
         }
 
