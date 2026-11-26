@@ -5,10 +5,7 @@ import org.example.modelo.RegistroNome;
 import org.example.texto.NormalizadorNome;
 import org.example.texto.Similaridade;
 
-import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -28,10 +25,6 @@ import java.util.Set;
 public record ConsolidadoNomes(List<Linha> linhas, int origens) {
 
     private static final Set<String> PARTICULAS = Set.of("de", "da", "do", "das", "dos", "e");
-
-    private static final DateTimeFormatter DATA_BR = DateTimeFormatter
-            .ofPattern("dd/MM/yyyy")
-            .withResolverStyle(ResolverStyle.STRICT);
 
     public ConsolidadoNomes {
         linhas = List.copyOf(linhas);
@@ -167,9 +160,7 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
             if (valor == null || valor.isBlank()) {
                 return;
             }
-            String limpo = valor.strip();
-            LocalDate data = interpretarData(limpo);
-            String exibicao = data == null ? limpo : DATA_BR.format(data);
+            String exibicao = Datas.normalizar(valor);
             valores.putIfAbsent(exibicao, exibicao);
         }
 
@@ -243,54 +234,10 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
                 .toList();
     }
 
-    /**
-     * Interpreta datas em formatos comuns dos arquivos: {@code dd/MM/yyyy} dos
-     * relatórios e {@code M/d/yy} das planilhas do TOTVS. Datas não reconhecidas
-     * são mantidas como texto.
-     */
-    static LocalDate interpretarData(String texto) {
-        if (texto == null) {
-            return null;
-        }
-        String limpo = texto.strip();
-        String[] partes = limpo.split("/");
-        if (partes.length != 3) {
-            return null;
-        }
-        try {
-            int primeiro = Integer.parseInt(partes[0].strip());
-            int segundo = Integer.parseInt(partes[1].strip());
-            int ano = Integer.parseInt(partes[2].strip());
-            boolean anoCurto = partes[2].strip().length() <= 2;
-            if (ano < 100) {
-                ano += 2000;
-            }
-
-            int dia;
-            int mes;
-            if (primeiro > 12) {
-                dia = primeiro;
-                mes = segundo;
-            } else if (segundo > 12) {
-                mes = primeiro;
-                dia = segundo;
-            } else if (anoCurto) {
-                mes = primeiro;
-                dia = segundo;
-            } else {
-                dia = primeiro;
-                mes = segundo;
-            }
-            return LocalDate.of(ano, mes, dia);
-        } catch (NumberFormatException | DateTimeException e) {
-            return null;
-        }
-    }
-
     private static Comparator<String> comparadorDatas() {
         return (primeira, segunda) -> {
-            LocalDate data1 = interpretarData(primeira);
-            LocalDate data2 = interpretarData(segunda);
+            LocalDate data1 = Datas.interpretar(primeira);
+            LocalDate data2 = Datas.interpretar(segunda);
             if (data1 != null && data2 != null) {
                 return data1.compareTo(data2);
             }

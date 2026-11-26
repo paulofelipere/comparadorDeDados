@@ -4,7 +4,6 @@ import org.example.modelo.FonteNomes;
 import org.example.modelo.RegistroNome;
 import org.example.modelo.TipoArquivo;
 import org.example.texto.NormalizadorNome;
-import org.example.texto.SimilaridadeExame;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -60,9 +59,9 @@ public final class ComparacaoAcumulada {
         }
         for (RegistroNome registro : fonte.registros()) {
             String chave = registro.normalizado()
-                    + '\u0000' + SimilaridadeExame.canonico(registro.exame())
+                    + '\u0000' + NormalizadorNome.normalizar(registro.exame())
                     + '\u0000' + NormalizadorNome.normalizar(registro.convenio())
-                    + '\u0000' + NormalizadorNome.normalizar(registro.data());
+                    + '\u0000' + Datas.normalizar(registro.data());
             unicos.putIfAbsent(chave, registro);
         }
     }

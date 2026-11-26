@@ -1647,7 +1647,7 @@ public final class JanelaComparador extends JFrame {
                 .toList();
         String tituloConferencia = resultado.examesComparaveis()
                 ? "Conferência de exames (" + conferencias.size() + ")"
-                : "Conferência (n/d)";
+                : "Conferência (n.d.)";
         abas.addTab(tituloConferencia, criarTabela(
                 new String[]{"Nome", "Exame", "Feito", "Motivo", "Data"},
                 new Class<?>[]{String.class, String.class, String.class, String.class,
@@ -2337,7 +2337,7 @@ public final class JanelaComparador extends JFrame {
             rotulos.put(SecaoRelatorio.IGUAIS, "Iguais");
             rotulos.put(SecaoRelatorio.CONFERENCIA, resultado.examesComparaveis()
                     ? "Conferência de exames"
-                    : "Conferência (n/d)");
+                    : "Conferência (n.d.)");
             rotulos.put(SecaoRelatorio.SOMENTE1, anterior
                     ? "Só no Resultado anterior"
                     : "Só em " + curto1);

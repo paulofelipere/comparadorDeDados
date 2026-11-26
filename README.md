@@ -640,6 +640,10 @@ src/main/resources/
 
 No Linux/macOS: `./mvnw test`. Também funciona com `mvn test`, se o Maven estiver instalado.
 
+A validação feita com os arquivos reais de outubro/2026 está documentada em
+[docs/VALIDACAO-DADOS-REAIS.md](docs/VALIDACAO-DADOS-REAIS.md), incluindo os modos
+normal e congelado, as contagens e os problemas corrigidos.
+
 Os testes cobrem normalização, similaridade, leitura de CSV (incluindo BOM e Windows-1252),
 leitura de XLSX, detecção de coluna, tipo de arquivo, comparação entre CSVs, entre planilhas,
 junção de vários pares de comparação, conversão de PDF para XLSX, extração de atendimentos

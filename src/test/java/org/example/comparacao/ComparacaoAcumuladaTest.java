@@ -33,7 +33,7 @@ class ComparacaoAcumuladaTest {
     }
 
     @Test
-    void deduplicaExamesEquivalentesEntreOsArquivos() {
+    void preservaExamesComDescricoesDiferentesNaUniao() {
         FonteNomes primeiro = fonte("a.csv",
                 new String[]{"Ana Paula", "RX DE TORAX", "SUS", "25/08/2026"});
         FonteNomes segundo = fonte("b.csv",
@@ -41,7 +41,7 @@ class ComparacaoAcumuladaTest {
 
         FonteNomes base = ComparacaoAcumulada.consolidar(comparar(primeiro, segundo));
 
-        assertEquals(1, base.totalRegistros());
+        assertEquals(2, base.totalRegistros());
     }
 
     @Test

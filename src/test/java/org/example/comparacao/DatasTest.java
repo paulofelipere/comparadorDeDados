@@ -28,6 +28,16 @@ class DatasTest {
     }
 
     @Test
+    void normalizaFormatosEquivalentes() {
+        assertEquals("07/10/2026",
+                Datas.comparacao(List.of("07/10/2026"), List.of("10/7/26")));
+        assertEquals("07/10/2026",
+                Datas.texto(List.of("07/10/2026", "10/7/26")));
+        assertEquals("07/10/2026", Datas.ouTraco("10/7/26"));
+        assertEquals("31/10/2026", Datas.ouTraco("10/31/26"));
+    }
+
+    @Test
     void usaTracoQuandoNaoHaData() {
         assertEquals("—", Datas.ouTraco(""));
         assertEquals("—", Datas.ouTraco((String) null));
