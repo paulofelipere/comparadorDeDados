@@ -61,7 +61,13 @@ public final class ExportadorRelatorio {
     }
 
     public static void exportar(ComparacaoMultipla comparacao, Path destino, double limiarExames) {
-        exportar(comparacao, destino, limiarExames, EnumSet.allOf(SecaoRelatorio.class));
+        exportar(comparacao, destino, limiarExames, secoesPadrao());
+    }
+
+    private static Set<SecaoRelatorio> secoesPadrao() {
+        EnumSet<SecaoRelatorio> secoes = EnumSet.allOf(SecaoRelatorio.class);
+        secoes.remove(SecaoRelatorio.RESULTADO_FINAL);
+        return secoes;
     }
 
     public static void exportar(ComparacaoMultipla comparacao, Path destino, double limiarExames,
@@ -73,7 +79,7 @@ public final class ExportadorRelatorio {
                                 Set<SecaoRelatorio> secoes, ConsolidadoNomes consolidado,
                                 Map<SecaoRelatorio, String> rotulos) {
         Set<SecaoRelatorio> efetivas = secoes == null || secoes.isEmpty()
-                ? EnumSet.allOf(SecaoRelatorio.class)
+                ? secoesPadrao()
                 : EnumSet.copyOf(secoes);
         if (consolidado == null) {
             efetivas.remove(SecaoRelatorio.CONSOLIDADO);
@@ -157,6 +163,21 @@ public final class ExportadorRelatorio {
                     }
                 }
             }
+            if (secoes.contains(SecaoRelatorio.RESULTADO_FINAL)) {
+                saida.println();
+                saida.println("=".repeat(64));
+                saida.println(" RESULTADO FINAL");
+                saida.println("=".repeat(64));
+                for (ResultadoComparacao resultado : comparacao.resultados()) {
+                    for (Object[] linha : linhasResultadoFinal(resultado)) {
+                        saida.println("  " + linha[0] + " | " + linha[1]
+                                + " | " + linha[2] + " | " + linha[3]
+                                + " | " + linha[4] + " | " + linha[5]
+                                + " | " + linha[6] + " | " + linha[7]
+                                + " | " + linha[8] + " | " + linha[9]);
+                    }
+                }
+            }
         }
     }
 
@@ -236,6 +257,15 @@ public final class ExportadorRelatorio {
                                 juntarValores(linha.datasPorOrigem()));
                     }
                 }
+                if (secoes.contains(SecaoRelatorio.RESULTADO_FINAL)) {
+                    for (ResultadoComparacao resultado : comparacao.resultados()) {
+                        for (Object[] linha : linhasResultadoFinal(resultado)) {
+                            registrar(impressora, linha[0], "", "", linha[1], linha[2],
+                                    linha[3], linha[4], "", "", linha[5], linha[6],
+                                    linha[7], linha[8], "", linha[9]);
+                        }
+                    }
+                }
             }
         }
     }
@@ -277,6 +307,56 @@ public final class ExportadorRelatorio {
         impressora.printRecord(linha);
     }
 
+    private static List<Object[]> linhasResultadoFinal(ResultadoComparacao resultado) {
+        List<Object[]> linhas = new ArrayList<>();
+        for (NomeIgual igual : resultado.iguais()) {
+            String motivo = SituacaoNome.descrever(igual, resultado);
+            if ("Idêntico".equals(motivo)) {
+                continue;
+            }
+            linhas.add(new Object[]{motivo,
+                    igual.nome1(), igual.linha1(), igual.exames1Texto(),
+                    igual.convenios1Texto(),
+                    igual.nome2(), igual.linha2(), igual.exames2Texto(),
+                    igual.convenios2Texto(),
+                    textoData(igual.datas1(), igual.datas2())});
+        }
+        for (RegistroNome registro : resultado.somente1()) {
+            linhas.add(new Object[]{"Só no Resultado anterior",
+                    registro.original(), registro.linha(), textoOuTraco(registro.exame()),
+                    textoOuTraco(registro.convenio()),
+                    "", "", "", "", Datas.ouTraco(registro.data())});
+        }
+        for (RegistroNome registro : resultado.somente2()) {
+            linhas.add(new Object[]{"Só no novo arquivo",
+                    "", "", "", "",
+                    registro.original(), registro.linha(), textoOuTraco(registro.exame()),
+                    textoOuTraco(registro.convenio()), Datas.ouTraco(registro.data())});
+        }
+        for (ParSemelhante par : resultado.semelhantes()) {
+            linhas.add(new Object[]{
+                    "Nome semelhante (" + String.format(PT_BR, "%.1f%%", par.similaridade() * 100) + ")",
+                    par.nome1(), par.linha1(), par.exames1Texto(), par.convenios1Texto(),
+                    par.nome2(), par.linha2(), par.exames2Texto(), par.convenios2Texto(),
+                    textoData(par.datas1(), par.datas2())});
+        }
+        for (Duplicado duplicado : resultado.duplicados1()) {
+            linhas.add(new Object[]{
+                    "Duplicado no Resultado anterior (linhas " + linhas(duplicado) + ")",
+                    duplicado.nome(), "", textoOuTraco(duplicado.exame()),
+                    textoOuTraco(duplicado.convenio()),
+                    "", "", "", "", Datas.ouTraco(duplicado.datas())});
+        }
+        for (Duplicado duplicado : resultado.duplicados2()) {
+            linhas.add(new Object[]{
+                    "Duplicado no novo arquivo (linhas " + linhas(duplicado) + ")",
+                    "", "", "", "",
+                    duplicado.nome(), "", textoOuTraco(duplicado.exame()),
+                    textoOuTraco(duplicado.convenio()), Datas.ouTraco(duplicado.datas())});
+        }
+        return linhas;
+    }
+
     private static void exportarXlsx(ComparacaoMultipla comparacao, Path destino,
                                      double limiarExames, Set<SecaoRelatorio> secoes,
                                      ConsolidadoNomes consolidado,
@@ -311,6 +391,10 @@ public final class ExportadorRelatorio {
             }
             if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
                 criarAbaConsolidado(livro, consolidado, cabecalho);
+            }
+            if (secoes.contains(SecaoRelatorio.RESULTADO_FINAL)) {
+                criarAbaResultadoFinal(livro, comparacao, multipla, limiarExames, cabecalho,
+                        nomeAba(rotulo(rotulos, SecaoRelatorio.RESULTADO_FINAL)));
             }
             try (OutputStream saida = Files.newOutputStream(destino)) {
                 livro.write(saida);
@@ -599,6 +683,28 @@ public final class ExportadorRelatorio {
         terminarAba(aba, linha);
     }
 
+    private static void criarAbaResultadoFinal(Workbook livro, ComparacaoMultipla comparacao,
+                                               boolean multipla, double limiarExames,
+                                               CellStyle cabecalho, String nomeAba) {
+        Sheet aba = iniciarAba(livro, nomeAba, cabecalho,
+                comRotulo(multipla, "Motivo", "Nome no anterior", "Linha", "Exames no anterior",
+                        "Convênios no anterior", "Nome no novo", "Linha", "Exames no novo",
+                        "Convênios no novo", "Data"),
+                comRotulo(multipla, 38, 30, 8, 38, 22, 30, 8, 38, 22, 22));
+        int linha = 1;
+        for (int i = 0; i < comparacao.resultados().size(); i++) {
+            ResultadoComparacao resultado = comparacao.resultados().get(i);
+            for (Object[] valores : linhasResultadoFinal(resultado)) {
+                Row item = novaLinha(aba, linha++, multipla, comparacao.rotulo(i));
+                int c = inicio(multipla);
+                for (Object valor : valores) {
+                    item.createCell(c++).setCellValue(valor == null ? "" : String.valueOf(valor));
+                }
+            }
+        }
+        terminarAba(aba, linha);
+    }
+
     private static String textoOuTraco(String valor) {
         return valor == null || valor.isBlank() ? "—" : valor;
     }
@@ -834,9 +940,42 @@ public final class ExportadorRelatorio {
         if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
             anexarConsolidado(html, consolidado);
         }
+        if (secoes.contains(SecaoRelatorio.RESULTADO_FINAL)) {
+            anexarResultadoFinal(html, comparacao);
+        }
 
         html.append("</body></html>");
         return html.toString();
+    }
+
+    private static void anexarResultadoFinal(StringBuilder html, ComparacaoMultipla comparacao) {
+        boolean multipla = !comparacao.unica();
+        html.append("<h2>Resultado final</h2>");
+        for (int i = 0; i < comparacao.resultados().size(); i++) {
+            ResultadoComparacao resultado = comparacao.resultados().get(i);
+            List<Object[]> linhas = linhasResultadoFinal(resultado);
+            if (multipla) {
+                html.append("<h3>").append(escapar(comparacao.rotulo(i))).append("</h3>");
+            }
+            if (linhas.isEmpty()) {
+                html.append("<p class=\"info\">Nenhuma pendência encontrada.</p>");
+                continue;
+            }
+            html.append("<table><tr><th>Motivo</th><th>Nome no anterior</th>")
+                    .append("<th class=\"num\">Linha</th><th>Exames no anterior</th>")
+                    .append("<th>Convênios no anterior</th><th>Nome no novo</th>")
+                    .append("<th class=\"num\">Linha</th><th>Exames no novo</th>")
+                    .append("<th>Convênios no novo</th><th>Data</th></tr>");
+            for (Object[] linha : linhas) {
+                html.append("<tr>");
+                for (Object valor : linha) {
+                    html.append("<td>").append(escapar(valor == null ? "" : String.valueOf(valor)))
+                            .append("</td>");
+                }
+                html.append("</tr>");
+            }
+            html.append("</table>");
+        }
     }
 
     private static void anexarConsolidado(StringBuilder html, ConsolidadoNomes consolidado) {

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class SituacaoNomeTest {
 
@@ -34,6 +35,16 @@ class SituacaoNomeTest {
         assertEquals("Grafia, exames e convênios diferentes", SituacaoNome.descrever(igual(
                 "Ana Paula", "ANA PAULA", List.of("HEMOGRAMA"), List.of("RX TORAX"),
                 List.of("SUS"), List.of("DX"))));
+    }
+
+    @Test
+    void consideraSusContratoComoSus() {
+        NomeIgual igual = igual("Ana Paula", "Ana Paula",
+                List.of("HEMOGRAMA"), List.of("HEMOGRAMA"),
+                List.of("SUS"), List.of("SUS CONTRATO"));
+
+        assertFalse(igual.conveniosDiferentes());
+        assertEquals("Idêntico", SituacaoNome.descrever(igual, true, true));
     }
 
     @Test

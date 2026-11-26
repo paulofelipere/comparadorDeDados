@@ -11,7 +11,8 @@ public enum SecaoRelatorio {
     SOMENTE2("Somente no arquivo 2"),
     SEMELHANTES("Semelhantes"),
     DUPLICADOS("Duplicados"),
-    CONSOLIDADO("Consolidado");
+    CONSOLIDADO("Consolidado"),
+    RESULTADO_FINAL("Resultado final");
 
     private final String rotulo;
 

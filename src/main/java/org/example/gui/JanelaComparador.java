@@ -1607,15 +1607,7 @@ public final class JanelaComparador extends JFrame {
                 : List.of();
 
         if (anterior) {
-            abas.addTab("Inconsistências (" + inconsistencias.size() + ")", criarTabela(
-                    new String[]{"Motivo", "Nome (anterior)", "Linha", "Exames (anterior)",
-                            "Convênios (anterior)", "Nome (novo)", "Linha", "Exames (novo)",
-                            "Convênios (novo)", "Data"},
-                    new Class<?>[]{String.class, String.class, Integer.class, String.class,
-                            String.class, String.class, Integer.class, String.class, String.class,
-                            String.class},
-                    inconsistencias, new int[]{220, 180, 55, 180, 120, 180, 55, 180, 120, 120}));
-
+            adicionarAbaResultadoFinal(inconsistencias);
             adicionarAbaConsolidado(resultado);
         }
 
@@ -1738,9 +1730,7 @@ public final class JanelaComparador extends JFrame {
                         String.class, String.class},
                 duplicados, new int[]{180, 260, 230, 90, 120, 120}));
 
-        abas.setSelectedIndex(anterior
-                ? (inconsistencias.isEmpty() ? 1 : 0)
-                : 0);
+        abas.setSelectedIndex(0);
     }
 
     /**
@@ -1837,6 +1827,23 @@ public final class JanelaComparador extends JFrame {
             return;
         }
         fontes.add(fonte);
+    }
+
+    /**
+     * Aba de fechamento: lista o que ainda precisa de revisão, já considerando
+     * SUS CONTRATO como equivalente a SUS.
+     */
+    private void adicionarAbaResultadoFinal(List<Object[]> pendentes) {
+        abas.addTab("Resultado final (" + pendentes.size() + ")", criarTabela(
+                new String[]{"Motivo", "Nome (anterior)", "Linha", "Exames (anterior)",
+                        "Convênios (anterior)", "Nome (novo)", "Linha", "Exames (novo)",
+                        "Convênios (novo)", "Data"},
+                new Class<?>[]{String.class, String.class, Integer.class, String.class,
+                        String.class, String.class, Integer.class, String.class, String.class,
+                        String.class},
+                pendentes, new int[]{220, 180, 55, 180, 120, 180, 55, 180, 120, 120}, true));
+        abas.setToolTipTextAt(abas.getTabCount() - 1,
+                "SUS CONTRATO foi considerado equivalente a SUS.");
     }
 
     /**
@@ -2347,12 +2354,13 @@ public final class JanelaComparador extends JFrame {
             rotulos.put(SecaoRelatorio.SEMELHANTES, "Semelhantes");
             rotulos.put(SecaoRelatorio.DUPLICADOS, "Duplicados");
             rotulos.put(SecaoRelatorio.CONSOLIDADO, "Consolidado");
+            rotulos.put(SecaoRelatorio.RESULTADO_FINAL, "Resultado final");
 
             boolean consolidadoDisponivel = anterior && !fontesConsolidado(resultado).isEmpty();
             String rotulo = (i + 1) + ". " + comparacaoAtual.rotulo(i)
                     + (resultado.temDiferencas() ? " • com diferenças" : " • sem diferenças");
             opcoes.add(new DialogoExportarRelatorio.OpcaoComparacao(
-                    rotulo, rotulos, consolidadoDisponivel));
+                    rotulo, rotulos, consolidadoDisponivel, anterior));
         }
         return opcoes;
     }

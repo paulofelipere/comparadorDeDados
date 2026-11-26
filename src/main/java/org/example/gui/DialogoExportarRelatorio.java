@@ -44,7 +44,7 @@ public final class DialogoExportarRelatorio extends JDialog {
                                      int indiceInicial) {
         super(dono, "Exportar relatório", ModalityType.APPLICATION_MODAL);
         this.comparacoes = comparacoes == null || comparacoes.isEmpty()
-                ? List.of(new OpcaoComparacao("Comparação atual", Map.of(), false))
+                ? List.of(new OpcaoComparacao("Comparação atual", Map.of(), false, false))
                 : List.copyOf(comparacoes);
         this.indiceInicial = indiceInicial;
         montarInterface();
@@ -163,6 +163,9 @@ public final class DialogoExportarRelatorio extends JDialog {
             caixa.setText(opcao.rotulosSecoes().getOrDefault(secao, secao.rotulo()));
             boolean disponivel = secao != SecaoRelatorio.CONSOLIDADO
                     || opcao.consolidadoDisponivel();
+            if (secao == SecaoRelatorio.RESULTADO_FINAL) {
+                disponivel = opcao.resultadoFinalDisponivel();
+            }
             boolean estavaOculto = !caixa.isVisible();
             caixa.setVisible(disponivel);
             caixa.setEnabled(disponivel);
@@ -203,7 +206,8 @@ public final class DialogoExportarRelatorio extends JDialog {
 
     /** Opção de comparação exibida no seletor da janela. */
     public record OpcaoComparacao(String rotulo, Map<SecaoRelatorio, String> rotulosSecoes,
-                                  boolean consolidadoDisponivel) {
+                                  boolean consolidadoDisponivel,
+                                  boolean resultadoFinalDisponivel) {
 
         public OpcaoComparacao {
             rotulosSecoes = Map.copyOf(rotulosSecoes);

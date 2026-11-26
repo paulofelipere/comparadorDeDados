@@ -192,11 +192,13 @@ public final class DialogoComoFunciona extends JDialog {
 
                 <h3>Abas especiais</h3>
                 <ul>
-                <li><b>Inconsistências:</b> reúne tudo que precisa de conferência, com o motivo
+                <li><b>Resultado final:</b> reúne tudo que precisa de conferência, com o motivo
                 (exames, convênios, grafia, registros ausentes, semelhantes e duplicados).</li>
                 <li><b>Consolidado:</b> junta os dados de todos os arquivos por paciente.
                 Os exames aparecem um por linha; os convênios e as datas ficam em colunas separadas
                 por arquivo.</li>
+                <li><b>Resultado final:</b> mostra conciliados, divergentes, ausentes, semelhantes
+                e duplicados. Nessa visão, <b>SUS CONTRATO</b> é equivalente a <b>SUS</b>.</li>
                 <li><b>Só no Resultado anterior:</b> registros que existiam antes e não estão no novo arquivo.</li>
                 <li><b>Só no nome do arquivo:</b> registros novos que não estavam no resultado anterior.</li>
                 </ul>

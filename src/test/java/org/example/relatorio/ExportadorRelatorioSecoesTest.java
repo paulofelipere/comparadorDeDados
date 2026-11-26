@@ -1,6 +1,7 @@
 package org.example.relatorio;
 
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.example.comparacao.ComparacaoMultipla;
@@ -132,6 +133,23 @@ class ExportadorRelatorioSecoesTest {
         try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
             assertEquals("Só no Resultado anterior", livro.getSheetName(0));
             assertEquals("Só no arquivo novo", livro.getSheetName(1));
+        }
+    }
+
+    @Test
+    void exportaAbaResultadoFinal() throws IOException {
+        Path destino = diretorio.resolve("resultado-final.xlsx");
+
+        ExportadorRelatorio.exportar(comparacao(), destino, 0.80,
+                EnumSet.of(SecaoRelatorio.RESULTADO_FINAL), null,
+                Map.of(SecaoRelatorio.RESULTADO_FINAL, "Resultado final"));
+
+        try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
+            assertEquals(1, livro.getNumberOfSheets());
+            assertEquals("Resultado final", livro.getSheetName(0));
+            Sheet aba = livro.getSheetAt(0);
+            assertEquals("Motivo", aba.getRow(0).getCell(0).getStringCellValue());
+            assertTrue(aba.getLastRowNum() >= 1);
         }
     }
 

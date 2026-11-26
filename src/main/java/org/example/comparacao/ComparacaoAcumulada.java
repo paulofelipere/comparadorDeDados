@@ -60,7 +60,7 @@ public final class ComparacaoAcumulada {
         for (RegistroNome registro : fonte.registros()) {
             String chave = registro.normalizado()
                     + '\u0000' + NormalizadorNome.normalizar(registro.exame())
-                    + '\u0000' + NormalizadorNome.normalizar(registro.convenio())
+                    + '\u0000' + Convenios.canonico(registro.convenio())
                     + '\u0000' + Datas.normalizar(registro.data());
             unicos.putIfAbsent(chave, registro);
         }

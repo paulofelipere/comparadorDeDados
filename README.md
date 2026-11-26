@@ -169,10 +169,10 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
   esse arquivo com a base congelada.
 - O resultado anterior continua no seletor **Comparação**; a nova comparação aparece como
   **Resultado anterior x nome-do-arquivo**.
-- A aba **Inconsistências** é aberta automaticamente e reúne, em uma única lista, tudo que
-  precisa de conferência: **Exames diferentes**, **Convênios diferentes**, **Só no resultado
-  anterior**, **Só no novo arquivo**, **Semelhantes** e **Duplicados**. As colunas mostram o
-  motivo e os dados lado a lado (**anterior** × **novo**).
+- A aba **Resultado final** reúne, em uma única lista, tudo que precisa de conferência:
+  **Exames diferentes**, **Convênios diferentes**, **Só no resultado anterior**,
+  **Só no novo arquivo**, **Semelhantes** e **Duplicados**. O tooltip da aba informa que
+  **SUS CONTRATO** foi considerado equivalente a **SUS**.
 - A aba **Consolidado** junta os dados dos três arquivos em uma linha por paciente:
   **Nome**, **Exames**, **Convênio 1..N** e **Data 1..N**. Cada arquivo tem sua própria
   coluna de convênio e de data, na ordem dos arquivos (primeiro, segundo e novo); se um
@@ -183,6 +183,9 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
   visíveis são numeradas em sequência (**Data 1**, **Data 2**...). Na coluna **Exames**,
   cada exame aparece em uma linha. Nomes com pequenos erros de grafia (uma letra trocada,
   faltando ou sobrando, ou partículas repetidas) são agrupados como o mesmo paciente.
+- A aba **Resultado final** mostra o fechamento: **Conciliados**, **Divergentes**,
+  **Só no anterior**, **Só no novo**, **Semelhantes** e **Duplicados**, além da lista de
+  pendências. Nela, **SUS CONTRATO** é tratado como equivalente a **SUS**.
 - Os cartões de resumo passam a usar os nomes **Nomes iguais**, **Só no anterior** e
   **Só no novo**, deixando claro o que pertence ao resultado congelado e o que veio do novo
   arquivo.
@@ -199,8 +202,6 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
 - Se um dos arquivos não tiver coluna de exame ou de convênio, esse campo **não é comparado** e
   não gera falsas diferenças em todos os registros. O rodapé avisa quais campos ficaram fora da
   comparação e a aba de conferência aparece como **indisponível** quando não há exames.
-
-![Inconsistências ao comparar o novo arquivo com o resultado anterior](docs/interface-inconsistencias.png)
 
 ![Dados consolidados dos três arquivos](docs/interface-consolidado.png)
 
@@ -542,8 +543,9 @@ escolher o arquivo, a janela **Exportar relatório** permite escolher qual compa
 exportada (por exemplo, o resultado anterior ou o novo arquivo no modo congelado) e marcar
 quais abas serão incluídas: **Resumo**, **Iguais**, **Conferência de exames**,
 **Só no Resultado anterior**, **Só no <nome do arquivo>**, **Semelhantes**, **Duplicados**
-e, no modo congelado, **Consolidado**. Os nomes acompanham os títulos exibidos na tela.
-No XLSX, cada aba marcada gera uma planilha; a aba **Consolidado** mantém um exame por linha.
+e, no modo congelado, **Consolidado** e **Resultado final**. Os nomes acompanham os títulos
+exibidos na tela. No XLSX, cada aba marcada gera uma planilha; a aba **Consolidado** mantém
+um exame por linha e a aba **Resultado final** mantém a lista de pendências.
 No console, o relatório inclui todas as abas comparadas.
 
 ### Busca e filtros por aba

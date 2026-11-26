@@ -51,14 +51,35 @@ Também foram gerados relatórios XLSX, HTML, CSV e TXT para conferir a exporta�
 | Nomes distintos na base | 866 |
 | Nomes iguais | 753 |
 | Iguais com grafia diferente | 14 |
-| Iguais com dados diferentes | 753 |
-| Só no Resultado anterior | **218** |
-| Só no TOTVS | 54 |
+| Iguais com dados diferentes | 725 |
+| Conciliados após `SUS CONTRATO = SUS` | **27** |
+| Divergentes | **726** |
+| Só no Resultado anterior | **218 registros / 113 nomes** |
+| Só no TOTVS | 54 registros / 54 nomes |
 | Semelhantes | 43 |
 | Duplicados | 8 |
-| Total em Inconsistências | **1.076** |
+| Total no Resultado final | **1.049** |
 | Exames comparados | não |
 | Convênios comparados | sim |
+
+> A equivalência `SUS CONTRATO = SUS` foi aplicada. Dos 753 nomes iguais, 27 ficaram
+> conciliados, 725 continuam com diferença de dados e 1 tem apenas diferença de grafia;
+> total de 726 divergentes. Por isso a aba Resultado final passou de 1.076 para 1.049 linhas.
+
+### Números apurados na validação
+
+A validação apurou o seguinte fechamento:
+
+| Item | Quantidade |
+|---|---:|
+| Conciliados | 27 |
+| Divergentes | 726 |
+| Só no anterior (nomes) | 113 |
+| Só no novo (nomes) | 54 |
+| Semelhantes | 43 |
+| Duplicados | 8 |
+
+A aba **Resultado final** lista as pendências com motivo, dados do anterior e do novo arquivo.
 
 ### Consolidação dos três arquivos
 
@@ -139,5 +160,5 @@ Todas passaram.
 
 ## Testes do projeto
 
-- **128 testes automatizados** passando.
+- **130 testes automatizados** passando.
 - Build: **BUILD SUCCESS**.

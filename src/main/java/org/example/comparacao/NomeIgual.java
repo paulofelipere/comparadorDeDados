@@ -75,7 +75,7 @@ public record NomeIgual(
     }
 
     public boolean conveniosDiferentes(boolean comparar) {
-        return comparar && !chaves(convenios1).equals(chaves(convenios2));
+        return comparar && !chavesConvenios(convenios1).equals(chavesConvenios(convenios2));
     }
 
     public String exames1Texto() {
@@ -98,6 +98,17 @@ public record NomeIgual(
         Set<String> conjunto = new LinkedHashSet<>();
         for (String valor : valores) {
             String chave = NormalizadorNome.normalizar(valor);
+            if (!chave.isEmpty()) {
+                conjunto.add(chave);
+            }
+        }
+        return conjunto;
+    }
+
+    private static Set<String> chavesConvenios(List<String> valores) {
+        Set<String> conjunto = new LinkedHashSet<>();
+        for (String valor : valores) {
+            String chave = Convenios.canonico(valor);
             if (!chave.isEmpty()) {
                 conjunto.add(chave);
             }
