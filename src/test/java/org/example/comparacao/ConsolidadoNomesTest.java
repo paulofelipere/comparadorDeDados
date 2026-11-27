@@ -35,6 +35,7 @@ class ConsolidadoNomesTest {
         assertEquals(List.of("SUS", "DX", "SUS CONTRATO"), linha.conveniosPorOrigem());
         assertEquals(List.of("01/10/2026", "02/10/2026", "03/10/2026"),
                 linha.datasPorOrigem());
+        assertEquals(List.of("rx-geral", "unit-rx", "totvs"), consolidado.nomesOrigens());
         assertEquals(3, consolidado.origens());
     }
 
@@ -131,6 +132,43 @@ class ConsolidadoNomesTest {
         assertTrue(consolidado.linhas().get(0).exames().isEmpty());
         assertEquals(List.of(""), consolidado.linhas().get(0).conveniosPorOrigem());
         assertEquals(List.of(""), consolidado.linhas().get(0).datasPorOrigem());
+    }
+
+    @Test
+    void registraEmQuaisOrigensCadaExameAparece() {
+        FonteNomes primeiro = fonte("rx-geral.csv",
+                new String[]{"Ana Paula", "HEMOGRAMA", "SUS", "01/10/2026"});
+        FonteNomes segundo = fonte("unit-rx.csv",
+                new String[]{"Ana Paula", "RX TORAX", "DX", "02/10/2026"});
+        FonteNomes terceiro = fonte("totvs.csv",
+                new String[]{"ANA PAULA", "HEMOGRAMA", "SUS", "03/10/2026"});
+
+        ConsolidadoNomes.Linha linha = ConsolidadoNomes.consolidar(
+                primeiro, segundo, terceiro).linhas().get(0);
+        List<ConsolidadoNomes.Exame> exames = linha.examesDetalhados();
+
+        assertEquals(List.of("HEMOGRAMA", "RX TORAX"),
+                exames.stream().map(ConsolidadoNomes.Exame::texto).toList());
+        assertEquals(List.of(0, 2), exames.get(0).origens());
+        assertEquals(List.of(1), exames.get(1).origens());
+        assertTrue(exames.get(0).presenteEm(0));
+        assertTrue(exames.get(0).presenteEm(2));
+        assertFalse(exames.get(0).presenteEm(1));
+        assertFalse(exames.get(1).presenteEm(0));
+    }
+
+    @Test
+    void preservaOrigemDosExamesAoAgruparGrafiasSemelhantes() {
+        FonteNomes primeiro = fonte("rx.csv",
+                new String[]{"Lucas Pereira", "HEMOGRAMA", "SUS", ""});
+        FonteNomes segundo = fonte("unit.csv",
+                new String[]{"Lucas Pereia", "RX TORAX", "DX", ""});
+
+        ConsolidadoNomes.Linha linha = ConsolidadoNomes.consolidar(
+                primeiro, segundo).linhas().get(0);
+
+        assertEquals(List.of(0), linha.examesDetalhados().get(0).origens());
+        assertEquals(List.of(1), linha.examesDetalhados().get(1).origens());
     }
 
     @Test

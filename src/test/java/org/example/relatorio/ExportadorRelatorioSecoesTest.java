@@ -1,9 +1,12 @@
 package org.example.relatorio;
 
+import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.example.comparacao.ComparacaoMultipla;
 import org.example.comparacao.ComparadorNomes;
 import org.example.comparacao.ConsolidadoNomes;
@@ -42,7 +45,7 @@ class ExportadorRelatorioSecoesTest {
 
         try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
             assertEquals(2, livro.getNumberOfSheets());
-            assertEquals("Iguais", livro.getSheetName(0));
+            assertEquals("Nomes iguais", livro.getSheetName(0));
             assertEquals("Somente no arquivo 2", livro.getSheetName(1));
         }
     }
@@ -54,9 +57,9 @@ class ExportadorRelatorioSecoesTest {
         ExportadorRelatorio.exportar(comparacao(), destino, 0.80);
 
         try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
-            assertEquals(List.of("Resumo", "Iguais", "Conferência de exames",
-                            "Somente no arquivo 1", "Somente no arquivo 2", "Semelhantes",
-                            "Duplicados"),
+            assertEquals(List.of("Resumo", "Nomes iguais", "Conferência de exames",
+                            "Somente no arquivo 1", "Somente no arquivo 2", "Nomes semelhantes",
+                            "Nomes duplicados"),
                     java.util.stream.IntStream.range(0, livro.getNumberOfSheets())
                             .mapToObj(livro::getSheetName)
                             .toList());
@@ -111,14 +114,57 @@ class ExportadorRelatorioSecoesTest {
         try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
             assertEquals(1, livro.getNumberOfSheets());
             assertEquals("Consolidado", livro.getSheetName(0));
-            Row cabecalho = livro.getSheetAt(0).getRow(0);
+            Sheet aba = livro.getSheetAt(0);
+            Row cabecalho = aba.getRow(0);
             assertEquals("Nome", cabecalho.getCell(0).getStringCellValue());
             assertEquals("Exames", cabecalho.getCell(1).getStringCellValue());
-            Row primeiraLinha = livro.getSheetAt(0).getRow(1);
-            assertTrue(primeiraLinha.getCell(1).getStringCellValue().contains("\n"));
-            assertTrue(primeiraLinha.getCell(1).getStringCellValue().contains("HEMOGRAMA"));
-            assertTrue(primeiraLinha.getCell(1).getStringCellValue().contains("RX TORAX"));
+
+            assertEquals("Ana Paula", aba.getRow(1).getCell(0).getStringCellValue());
+            assertEquals("HEMOGRAMA", aba.getRow(1).getCell(1).getStringCellValue());
+            assertEquals("RX TORAX", aba.getRow(2).getCell(1).getStringCellValue());
+            assertEquals("MAMOGRAFIA", aba.getRow(3).getCell(1).getStringCellValue());
+            assertTrue(aba.getNumMergedRegions() >= 1);
+
+            XSSFCellStyle estiloPrimeiro = (XSSFCellStyle) aba.getRow(1).getCell(1).getCellStyle();
+            XSSFCellStyle estiloSegundo = (XSSFCellStyle) aba.getRow(2).getCell(1).getCellStyle();
+            XSSFCellStyle estiloTerceiro = (XSSFCellStyle) aba.getRow(3).getCell(1).getCellStyle();
+            assertEquals(FillPatternType.SOLID_FOREGROUND, estiloPrimeiro.getFillPattern());
+            assertEquals("BFDBFE", rgb(estiloPrimeiro.getFillForegroundXSSFColor()));
+            assertEquals("BFDBFE", rgb(estiloSegundo.getFillForegroundXSSFColor()));
+            assertEquals("BBF7D0", rgb(estiloTerceiro.getFillForegroundXSSFColor()));
+            assertTrue(aba.getRow(5).getCell(0).getStringCellValue()
+                    .contains("Legenda das cores"));
         }
+    }
+
+    @Test
+    void htmlDoConsolidadoUsaAsCoresDosArquivos() throws IOException {
+        Path destino = diretorio.resolve("consolidado.html");
+        FonteNomes primeiro = fonte("a.csv",
+                new String[]{"Ana Paula", "HEMOGRAMA", "SUS"},
+                new String[]{"Ana Paula", "RX TORAX", "SUS"});
+        FonteNomes segundo = fonte("b.csv",
+                new String[]{"Ana Paula", "MAMOGRAFIA", "DX"});
+        ConsolidadoNomes consolidado = ConsolidadoNomes.consolidar(primeiro, segundo);
+
+        ExportadorRelatorio.exportar(comparacao(), destino, 0.80,
+                EnumSet.of(SecaoRelatorio.CONSOLIDADO), consolidado,
+                Map.of(SecaoRelatorio.CONSOLIDADO, "Consolidado"));
+
+        String html = Files.readString(destino, StandardCharsets.UTF_8);
+        assertTrue(html.contains("Cor dos exames por arquivo"));
+        assertTrue(html.contains("background-color:#BFDBFE"));
+        assertTrue(html.contains("background-color:#BBF7D0"));
+        assertTrue(html.contains("HEMOGRAMA"));
+        assertTrue(html.contains("MAMOGRAFIA"));
+    }
+
+    private static String rgb(XSSFColor cor) {
+        byte[] valores = cor.getRGB();
+        return String.format("%02X%02X%02X",
+                valores[valores.length - 3] & 0xFF,
+                valores[valores.length - 2] & 0xFF,
+                valores[valores.length - 1] & 0xFF);
     }
 
     @Test

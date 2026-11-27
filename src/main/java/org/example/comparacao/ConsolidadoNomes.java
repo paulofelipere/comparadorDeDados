@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,12 +23,17 @@ import java.util.Set;
  * arquivos são informados. Os registros são agrupados pelo nome normalizado;
  * nomes com pequenos erros de grafia são reunidos pela similaridade.</p>
  */
-public record ConsolidadoNomes(List<Linha> linhas, int origens) {
+public record ConsolidadoNomes(List<Linha> linhas, int origens, List<String> nomesOrigens) {
 
     private static final Set<String> PARTICULAS = Set.of("de", "da", "do", "das", "dos", "e");
 
     public ConsolidadoNomes {
         linhas = List.copyOf(linhas);
+        nomesOrigens = List.copyOf(nomesOrigens);
+    }
+
+    public ConsolidadoNomes(List<Linha> linhas, int origens) {
+        this(linhas, origens, List.of());
     }
 
     /**
@@ -49,14 +55,35 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
     }
 
     /** Uma linha por paciente, com os dados separados por origem. */
-    public record Linha(String nome, List<String> exames,
+    public record Linha(String nome, List<Exame> examesDetalhados,
                         List<String> conveniosPorOrigem,
                         List<String> datasPorOrigem) {
 
         public Linha {
-            exames = List.copyOf(exames);
+            examesDetalhados = List.copyOf(examesDetalhados);
             conveniosPorOrigem = List.copyOf(conveniosPorOrigem);
             datasPorOrigem = List.copyOf(datasPorOrigem);
+        }
+
+        /** Textos dos exames, sem repetição, na ordem em que apareceram. */
+        public List<String> exames() {
+            return examesDetalhados.stream().map(Exame::texto).toList();
+        }
+    }
+
+    /**
+     * Exame exibido no consolidado e os índices das origens (arquivos) em que
+     * ele aparece, na ordem dos arquivos. O mesmo exame pode estar em mais de
+     * uma origem e continua aparecendo uma única vez.
+     */
+    public record Exame(String texto, List<Integer> origens) {
+
+        public Exame {
+            origens = List.copyOf(origens);
+        }
+
+        public boolean presenteEm(int origem) {
+            return origens.contains(origem);
         }
     }
 
@@ -71,6 +98,10 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
         }
         int origens = Math.max(1, validas.size());
         Map<String, Acumulado> porNome = new LinkedHashMap<>();
+        List<String> nomesOrigens = new ArrayList<>(validas.size());
+        for (FonteNomes fonte : validas) {
+            nomesOrigens.add(nomeOrigem(fonte));
+        }
 
         for (int origem = 0; origem < validas.size(); origem++) {
             for (RegistroNome registro : validas.get(origem).registros()) {
@@ -106,7 +137,20 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
         }
         linhas.sort(Comparator.comparing(Linha::nome, String.CASE_INSENSITIVE_ORDER));
 
-        return new ConsolidadoNomes(linhas, origens);
+        return new ConsolidadoNomes(linhas, origens, nomesOrigens);
+    }
+
+    /** Nome amigável do arquivo de origem, sem extensão. */
+    private static String nomeOrigem(FonteNomes fonte) {
+        String nome = fonte.arquivo() == null
+                ? ""
+                : fonte.arquivo().getFileName().toString();
+        if ("resultado-anterior.csv".equals(nome)) {
+            return "Resultado anterior";
+        }
+        int ponto = nome.lastIndexOf('.');
+        String base = ponto > 0 ? nome.substring(0, ponto) : nome;
+        return base.isBlank() ? "arquivo" : base;
     }
 
     private static final class Acumulado {
@@ -114,7 +158,7 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
         private final String chave;
         private final String nome;
         private final int origens;
-        private final Map<String, String> exames = new LinkedHashMap<>();
+        private final Map<String, ExameAcumulado> exames = new LinkedHashMap<>();
         private final List<Map<String, String>> convenios;
         private final List<Map<String, String>> datas;
 
@@ -131,17 +175,35 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
         }
 
         private void adicionar(int origem, RegistroNome registro) {
-            adicionarValor(exames, registro.exame());
+            adicionarExame(exames, origem, registro.exame());
             adicionarValor(convenios.get(origem), registro.convenio());
             adicionarData(datas.get(origem), registro.data());
         }
 
         private void mesclar(Acumulado outro) {
-            outro.exames.forEach(exames::putIfAbsent);
+            outro.exames.forEach((chave, exame) -> {
+                ExameAcumulado destino = exames.computeIfAbsent(
+                        chave, ignorado -> new ExameAcumulado(exame.texto));
+                destino.origens.addAll(exame.origens);
+            });
             for (int i = 0; i < origens; i++) {
                 outro.convenios.get(i).forEach(convenios.get(i)::putIfAbsent);
                 outro.datas.get(i).forEach(datas.get(i)::putIfAbsent);
             }
+        }
+
+        private static void adicionarExame(Map<String, ExameAcumulado> exames,
+                                           int origem, String valor) {
+            if (valor == null || valor.isBlank()) {
+                return;
+            }
+            String limpo = valor.strip();
+            String chave = NormalizadorNome.normalizar(limpo);
+            if (chave.isEmpty()) {
+                chave = limpo.toLowerCase(java.util.Locale.ROOT);
+            }
+            exames.computeIfAbsent(chave, ignorado -> new ExameAcumulado(limpo))
+                    .origens.add(origem);
         }
 
         private static void adicionarValor(Map<String, String> valores, String valor) {
@@ -165,7 +227,11 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
         }
 
         private Linha linha() {
-            return new Linha(nome, new ArrayList<>(exames.values()),
+            List<Exame> detalhados = new ArrayList<>(exames.size());
+            for (ExameAcumulado exame : exames.values()) {
+                detalhados.add(new Exame(exame.texto, new ArrayList<>(exame.origens)));
+            }
+            return new Linha(nome, detalhados,
                     juntarPorOrigem(convenios, false),
                     juntarPorOrigem(datas, true));
         }
@@ -181,6 +247,16 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens) {
                 resultado.add(lista.isEmpty() ? "" : String.join("; ", lista));
             }
             return resultado;
+        }
+
+        private static final class ExameAcumulado {
+
+            private final String texto;
+            private final Set<Integer> origens = new LinkedHashSet<>();
+
+            private ExameAcumulado(String texto) {
+                this.texto = texto;
+            }
         }
     }
 

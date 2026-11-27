@@ -104,8 +104,8 @@ A janela permite:
 - escolher o delimitador/codificação dos CSVs;
 - ligar/desligar a busca por nomes parecidos e ajustar o limiar de similaridade;
 - ver o resumo em cartões (iguais, grafia diferente, exclusivos, semelhantes e duplicados);
-- revisar os detalhes nas abas **Iguais**, **Só em <arquivo>**, **Semelhantes** e
-  **Duplicados**, com ordenação pelas colunas. Os títulos das colunas usam o nome do arquivo
+- revisar os detalhes nas abas **Nomes iguais**, **Só em <arquivo>**, **Nomes semelhantes** e
+  **Nomes duplicados**, com ordenação pelas colunas. Os títulos das colunas usam o nome do arquivo
   no lugar de **Arquivo 1/2** e **Exames 1/2**;
 - visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
 - exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
@@ -181,8 +181,14 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
   para `dd/MM/yyyy`, mas continuam aparecendo na coluna de cada arquivo. A coluna **Data**
   de um arquivo só é exibida quando ele possui pelo menos uma data preenchida; as colunas
   visíveis são numeradas em sequência (**Data 1**, **Data 2**...). Na coluna **Exames**,
-  cada exame aparece em uma linha. Nomes com pequenos erros de grafia (uma letra trocada,
-  faltando ou sobrando, ou partículas repetidas) são agrupados como o mesmo paciente.
+  cada exame aparece em uma linha como uma etiqueta com o **fundo na cor do arquivo de
+  origem**, acompanhada de uma legenda acima da tabela; exames presentes em mais de um
+  arquivo usam o fundo cinza-escuro, e o tooltip da célula mostra de quais arquivos cada
+  exame veio. Nomes com pequenos erros de grafia (uma letra trocada, faltando ou sobrando,
+  ou partículas repetidas) são agrupados como o mesmo paciente. Na **exportação XLSX**, cada
+  exame ocupa uma linha com o fundo na cor do arquivo e o nome/convênios/datas do paciente
+  mesclados verticalmente; o HTML mantém as mesmas etiquetas coloridas. A planilha inclui uma
+  legenda com o nome de cada arquivo e sua cor.
 - A aba **Resultado final** mostra o fechamento: **Conciliados**, **Divergentes**,
   **Só no anterior**, **Só no novo**, **Semelhantes** e **Duplicados**, além da lista de
   pendências. Nela, **SUS CONTRATO** é tratado como equivalente a **SUS**.
@@ -432,12 +438,12 @@ O arquivo `.xlsx` reproduz as abas da janela, cada uma em uma planilha:
 | Planilha | Conteúdo |
 |---|---|
 | **Resumo** | Totais por comparação (iguais, exclusivos, semelhantes, duplicados) e arquivos comparados. |
-| **Iguais** | Nomes presentes nos dois arquivos, exames, convênios, situação e data. |
+| **Nomes iguais** | Nomes presentes nos dois arquivos, exames, convênios, situação e data. |
 | **Conferência de exames** | Resultado da conferência: nome, exame, feito, motivo e data. |
 | **Somente no arquivo 1** | Registros exclusivos do primeiro arquivo. |
 | **Somente no arquivo 2** | Registros exclusivos do segundo arquivo. |
-| **Semelhantes** | Pares de nomes parecidos, com similaridade e data. |
-| **Duplicados** | Registros repetidos, com linhas e data. |
+| **Nomes semelhantes** | Pares de nomes parecidos, com similaridade e data. |
+| **Nomes duplicados** | Registros repetidos, com linhas e data. |
 
 Cada planilha tem cabeçalho destacado, filtro automático, painel congelado e larguras ajustadas.
 No **console**, quando o relatório contém mais de um par (por exemplo, `--todas-abas`), é incluída
@@ -503,14 +509,14 @@ conversão **não sobrescreve** um arquivo existente: escolha outro nome ou remo
 
 5. **Exames e convênios** — quando os arquivos possuem colunas de exame e convênio/plano (ou
    categoria), os registros de cada paciente são agrupados. Os conjuntos de exames e de
-   convênios dos dois lados são comparados; a coluna **Situação** da aba **Iguais** indica
+   convênios dos dois lados são comparados; a coluna **Situação** da aba **Nomes iguais** indica
    exatamente o motivo: **Grafia diferente**, **Exames diferentes**, **Convênios diferentes**,
    **Exames e convênios diferentes** ou uma combinação com a grafia. Vários exames
    do mesmo paciente não são tratados como duplicados.
 
    ![Coluna Situação detalhada](docs/interface-situacao.png)
 
-6. **Duplicados** — registros repetidos (mesmo nome, exame e convênio) são listados com todas as
+6. **Nomes duplicados** — registros repetidos (mesmo nome, exame e convênio) são listados com todas as
    linhas.
 
 7. **Abas** — com `--todas-abas` (ou a opção equivalente na janela), cada aba dos arquivos XLSX
@@ -541,8 +547,9 @@ Quando **Comparar todas as abas (XLSX)** está marcado, o resultado mostra:
 A exportação do relatório usa a **comparação escolhida na janela de exportação**. Antes de
 escolher o arquivo, a janela **Exportar relatório** permite escolher qual comparação será
 exportada (por exemplo, o resultado anterior ou o novo arquivo no modo congelado) e marcar
-quais abas serão incluídas: **Resumo**, **Iguais**, **Conferência de exames**,
-**Só no Resultado anterior**, **Só no <nome do arquivo>**, **Semelhantes**, **Duplicados**
+quais abas serão incluídas: **Resumo**, **Nomes iguais**, **Conferência de exames**,
+**Só no Resultado anterior**, **Só no <nome do arquivo>**, **Nomes semelhantes**,
+**Nomes duplicados**
 e, no modo congelado, **Consolidado** e **Resultado final**. Os nomes acompanham os títulos
 exibidos na tela. No XLSX, cada aba marcada gera uma planilha; a aba **Consolidado** mantém
 um exame por linha e a aba **Resultado final** mantém a lista de pendências.
@@ -552,8 +559,8 @@ No console, o relatório inclui todas as abas comparadas.
 
 ![Filtro na aba de conferência](docs/interface-filtro.png)
 
-Cada aba de resultado — **Iguais**, **Conferência de exames**, **Somente no arquivo 1**,
-**Somente no arquivo 2**, **Semelhantes** e **Duplicados** — tem a barra **Filtrar**:
+Cada aba de resultado — **Nomes iguais**, **Conferência de exames**, **Somente no arquivo 1**,
+**Somente no arquivo 2**, **Nomes semelhantes** e **Nomes duplicados** — tem a barra **Filtrar**:
 
 - digite parte do texto para mostrar apenas as linhas que contêm o termo;
 - escolha a coluna em **Todas as colunas** para restringir cada busca;
@@ -575,8 +582,8 @@ O filtro ignora acentos, maiúsculas/minúsculas e pontuação: `torax` encontra
 Quando o arquivo tem uma coluna de data — cabeçalhos como `Data`, `Data do exame`,
 `Data do atendimento` ou `Dt` —, ela aparece na **última coluna** de todas as abas de resultado:
 
-- **Somente no arquivo 1/2** e **Duplicados**: mostram a data do próprio registro.
-- **Iguais**, **Semelhantes** e **Conferência de exames**: mostram as datas dos dois lados;
+- **Somente no arquivo 1/2** e **Nomes duplicados**: mostram a data do próprio registro.
+- **Nomes iguais**, **Nomes semelhantes** e **Conferência de exames**: mostram as datas dos dois lados;
   quando são diferentes, aparecem separadas por ` / ` (por exemplo,
   `16/10/2026 / 18/10/2026`).
 - `Data de nascimento` e outras datas cadastrais são ignoradas na detecção automática.

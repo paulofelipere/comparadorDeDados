@@ -5,12 +5,12 @@ package org.example.relatorio;
  */
 public enum SecaoRelatorio {
     RESUMO("Resumo"),
-    IGUAIS("Iguais"),
+    IGUAIS("Nomes iguais"),
     CONFERENCIA("Conferência de exames"),
     SOMENTE1("Somente no arquivo 1"),
     SOMENTE2("Somente no arquivo 2"),
-    SEMELHANTES("Semelhantes"),
-    DUPLICADOS("Duplicados"),
+    SEMELHANTES("Nomes semelhantes"),
+    DUPLICADOS("Nomes duplicados"),
     CONSOLIDADO("Consolidado"),
     RESULTADO_FINAL("Resultado final");
 

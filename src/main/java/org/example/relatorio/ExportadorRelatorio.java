@@ -12,11 +12,14 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFColor;
+import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.example.comparacao.ComparacaoMultipla;
 import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
 import org.example.comparacao.ConsolidadoNomes;
+import org.example.comparacao.CoresExames;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
 import org.example.comparacao.NomeIgual;
@@ -27,6 +30,7 @@ import org.example.excecao.LeituraException;
 import org.example.modelo.FonteNomes;
 import org.example.modelo.RegistroNome;
 
+import java.awt.Color;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
@@ -39,6 +43,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -489,7 +494,7 @@ public final class ExportadorRelatorio {
             nome1 = nomeFonteColuna(comparacao.resultados().get(0).origem1());
             nome2 = nomeFonteColuna(comparacao.resultados().get(0).origem2());
         }
-        Sheet aba = iniciarAba(livro, "Iguais", cabecalho,
+        Sheet aba = iniciarAba(livro, "Nomes iguais", cabecalho,
                 comRotulo(multipla, "Nome — " + nome1, "Linha", "Exames — " + nome1,
                         "Convênios — " + nome1, "Nome — " + nome2, "Linha",
                         "Exames — " + nome2, "Convênios — " + nome2, "Situação", "Data"),
@@ -571,7 +576,7 @@ public final class ExportadorRelatorio {
             nome1 = nomeFonteColuna(comparacao.resultados().get(0).origem1());
             nome2 = nomeFonteColuna(comparacao.resultados().get(0).origem2());
         }
-        Sheet aba = iniciarAba(livro, "Semelhantes", cabecalho,
+        Sheet aba = iniciarAba(livro, "Nomes semelhantes", cabecalho,
                 comRotulo(multipla, "Nome — " + nome1, "Linha", "Exames — " + nome1,
                         "Convênios — " + nome1, "Nome — " + nome2, "Linha",
                         "Exames — " + nome2, "Convênios — " + nome2, "Similaridade",
@@ -601,7 +606,7 @@ public final class ExportadorRelatorio {
 
     private static void criarAbaDuplicados(Workbook livro, ComparacaoMultipla comparacao,
                                            boolean multipla, CellStyle cabecalho) {
-        Sheet aba = iniciarAba(livro, "Duplicados", cabecalho,
+        Sheet aba = iniciarAba(livro, "Nomes duplicados", cabecalho,
                 comRotulo(multipla, "Arquivo", "Nome", "Exame", "Convênio", "Linhas", "Data"),
                 comRotulo(multipla, 10, 32, 32, 18, 18, 24));
         int linha = 1;
@@ -650,37 +655,119 @@ public final class ExportadorRelatorio {
         corpo.setWrapText(true);
         corpo.setVerticalAlignment(VerticalAlignment.TOP);
 
+        Map<Integer, CellStyle> estilosExames = new HashMap<>();
         int linha = 1;
         for (ConsolidadoNomes.Linha item : consolidado.linhas()) {
-            Row registro = aba.createRow(linha++);
-            Cell nome = registro.createCell(0);
-            nome.setCellValue(item.nome());
-            nome.setCellStyle(corpo);
+            List<ConsolidadoNomes.Exame> exames = item.examesDetalhados();
+            if (exames.isEmpty()) {
+                Row registro = aba.createRow(linha++);
+                preencherDadosConsolidado(registro, item, corpo, origens, origensComData);
+                Cell celulaExames = registro.createCell(1);
+                celulaExames.setCellValue("—");
+                celulaExames.setCellStyle(corpo);
+                registro.setHeightInPoints(15f);
+                continue;
+            }
 
-            Cell exames = registro.createCell(1);
-            exames.setCellValue(item.exames().isEmpty()
-                    ? "—"
-                    : String.join("\n", item.exames()));
-            exames.setCellStyle(corpo);
+            int primeiraLinha = linha;
+            for (ConsolidadoNomes.Exame exame : exames) {
+                Row registro = aba.createRow(linha++);
+                if (linha - 1 == primeiraLinha) {
+                    preencherDadosConsolidado(registro, item, corpo, origens, origensComData);
+                }
+                Cell celulaExames = registro.createCell(1);
+                celulaExames.setCellValue(exame.texto());
+                Color cor = CoresExames.doExame(exame);
+                celulaExames.setCellStyle(estilosExames.computeIfAbsent(
+                        cor.getRGB(), ignorado -> estiloExame(livro, cor)));
+                int partes = Math.max(1, (exame.texto().length() + 79) / 80);
+                registro.setHeightInPoints(Math.max(15f, partes * 15f));
+            }
 
-            int coluna = 2;
-            for (int i = 0; i < origens; i++) {
-                Cell convenio = registro.createCell(coluna++);
-                convenio.setCellValue(textoOuTraco(item.conveniosPorOrigem().get(i)));
-                convenio.setCellStyle(corpo);
+            int ultimaLinha = linha - 1;
+            if (ultimaLinha > primeiraLinha) {
+                aba.addMergedRegion(new CellRangeAddress(primeiraLinha, ultimaLinha, 0, 0));
+                for (int coluna = 2; coluna < colunas.length; coluna++) {
+                    aba.addMergedRegion(new CellRangeAddress(
+                            primeiraLinha, ultimaLinha, coluna, coluna));
+                }
             }
-            for (int indice : origensComData) {
-                Cell data = registro.createCell(coluna++);
-                data.setCellValue(textoOuTraco(item.datasPorOrigem().get(indice)));
-                data.setCellStyle(corpo);
-            }
-            int linhasExames = 0;
-            for (String exame : item.exames()) {
-                linhasExames += Math.max(1, (exame.length() + 79) / 80);
-            }
-            registro.setHeightInPoints(Math.max(15f, Math.max(1, linhasExames) * 15f));
         }
+
         terminarAba(aba, linha);
+        adicionarLegendaCores(livro, aba, linha, consolidado.nomesOrigens());
+    }
+
+    private static void preencherDadosConsolidado(Row registro, ConsolidadoNomes.Linha item,
+                                                  CellStyle corpo, int origens,
+                                                  List<Integer> origensComData) {
+        Cell nome = registro.createCell(0);
+        nome.setCellValue(item.nome());
+        nome.setCellStyle(corpo);
+        int coluna = 2;
+        for (int i = 0; i < origens; i++) {
+            Cell convenio = registro.createCell(coluna++);
+            convenio.setCellValue(textoOuTraco(item.conveniosPorOrigem().get(i)));
+            convenio.setCellStyle(corpo);
+        }
+        for (int indice : origensComData) {
+            Cell data = registro.createCell(coluna++);
+            data.setCellValue(textoOuTraco(item.datasPorOrigem().get(indice)));
+            data.setCellStyle(corpo);
+        }
+    }
+
+    /** Cria o estilo de uma etiqueta de exame com fundo na cor do arquivo. */
+    private static CellStyle estiloExame(Workbook livro, Color cor) {
+        CellStyle estilo = livro.createCellStyle();
+        aplicarCorDeFundo(estilo, livro, cor);
+        estilo.setWrapText(true);
+        estilo.setVerticalAlignment(VerticalAlignment.CENTER);
+        return estilo;
+    }
+
+    private static CellStyle estiloLegenda(Workbook livro, Color cor) {
+        CellStyle estilo = livro.createCellStyle();
+        aplicarCorDeFundo(estilo, livro, cor);
+        return estilo;
+    }
+
+    private static void aplicarCorDeFundo(CellStyle estilo, Workbook livro, Color cor) {
+        estilo.setFillForegroundColor(new XSSFColor(cor, null));
+        estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        XSSFFont fonte = (XSSFFont) livro.createFont();
+        fonte.setColor(new XSSFColor(CoresExames.doTexto(cor), null));
+        fonte.setBold(true);
+        estilo.setFont(fonte);
+    }
+
+    private static void adicionarLegendaCores(Workbook livro, Sheet aba, int linhaInicial,
+                                              List<String> nomesOrigens) {
+        if (nomesOrigens.isEmpty()) {
+            return;
+        }
+        int linha = linhaInicial + 1;
+        Row titulo = aba.createRow(linha++);
+        Cell celulaTitulo = titulo.createCell(0);
+        celulaTitulo.setCellValue("Legenda das cores dos exames");
+        CellStyle estiloTitulo = livro.createCellStyle();
+        Font fonte = livro.createFont();
+        fonte.setBold(true);
+        estiloTitulo.setFont(fonte);
+        celulaTitulo.setCellStyle(estiloTitulo);
+
+        for (int i = 0; i < nomesOrigens.size(); i++) {
+            Row item = aba.createRow(linha++);
+            Cell legenda = item.createCell(0);
+            legenda.setCellValue(nomesOrigens.get(i));
+            legenda.setCellStyle(estiloLegenda(livro, CoresExames.porIndice(i)));
+        }
+        if (nomesOrigens.size() > 1) {
+            Row item = aba.createRow(linha);
+            Cell legenda = item.createCell(0);
+            legenda.setCellValue("Presente em mais de um arquivo");
+            legenda.setCellStyle(estiloLegenda(livro, CoresExames.compartilhada()));
+        }
     }
 
     private static void criarAbaResultadoFinal(Workbook livro, ComparacaoMultipla comparacao,
@@ -981,7 +1068,9 @@ public final class ExportadorRelatorio {
     private static void anexarConsolidado(StringBuilder html, ConsolidadoNomes consolidado) {
         int origens = consolidado.origens();
         List<Integer> origensComData = consolidado.origensComData();
-        html.append("<h2>Consolidado</h2><table><tr><th>Nome</th><th>Exames</th>");
+        html.append("<h2>Consolidado</h2>");
+        anexarLegendaCores(html, consolidado.nomesOrigens());
+        html.append("<table><tr><th>Nome</th><th>Exames</th>");
         for (int i = 1; i <= origens; i++) {
             html.append("<th>Convênio ").append(i).append("</th>");
         }
@@ -993,11 +1082,22 @@ public final class ExportadorRelatorio {
 
         for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
             html.append("<tr><td>").append(escapar(linha.nome())).append("</td><td>");
-            if (linha.exames().isEmpty()) {
+            if (linha.examesDetalhados().isEmpty()) {
                 html.append("—");
             } else {
-                html.append(String.join("<br>",
-                        linha.exames().stream().map(ExportadorRelatorio::escapar).toList()));
+                for (int i = 0; i < linha.examesDetalhados().size(); i++) {
+                    if (i > 0) {
+                        html.append("<br>");
+                    }
+                    ConsolidadoNomes.Exame exame = linha.examesDetalhados().get(i);
+                    Color cor = CoresExames.doExame(exame);
+                    html.append("<span style=\"background-color:")
+                            .append(CoresExames.hexadecimal(cor))
+                            .append(";color:")
+                            .append(CoresExames.hexadecimal(CoresExames.doTexto(cor)))
+                            .append(";padding:1px 4px;white-space:nowrap;\">")
+                            .append(escapar(exame.texto())).append("</span>");
+                }
             }
             html.append("</td>");
             for (int i = 0; i < origens; i++) {
@@ -1011,6 +1111,30 @@ public final class ExportadorRelatorio {
             html.append("</tr>");
         }
         html.append("</table>");
+    }
+
+    private static void anexarLegendaCores(StringBuilder html, List<String> nomesOrigens) {
+        if (nomesOrigens.isEmpty()) {
+            return;
+        }
+        html.append("<p><strong>Cor dos exames por arquivo:</strong> ");
+        for (int i = 0; i < nomesOrigens.size(); i++) {
+            anexarEtiquetaCor(html, CoresExames.porIndice(i), nomesOrigens.get(i));
+        }
+        if (nomesOrigens.size() > 1) {
+            anexarEtiquetaCor(html, CoresExames.compartilhada(),
+                    "presente em mais de um arquivo");
+        }
+        html.append("</p>");
+    }
+
+    private static void anexarEtiquetaCor(StringBuilder html, Color cor, String texto) {
+        html.append("<span style=\"background-color:")
+                .append(CoresExames.hexadecimal(cor))
+                .append(";color:")
+                .append(CoresExames.hexadecimal(CoresExames.doTexto(cor)))
+                .append(";padding:1px 4px;margin-right:6px;white-space:nowrap;\">")
+                .append(escapar(texto)).append("</span>");
     }
 
     private static void anexarResultado(StringBuilder html, ResultadoComparacao resultado,

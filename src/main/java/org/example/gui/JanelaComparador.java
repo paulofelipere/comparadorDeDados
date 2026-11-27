@@ -6,6 +6,7 @@ import org.example.comparacao.ComparadorNomes;
 import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
 import org.example.comparacao.ConsolidadoNomes;
+import org.example.comparacao.CoresExames;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
 import org.example.comparacao.NomeIgual;
@@ -1569,7 +1570,10 @@ public final class JanelaComparador extends JFrame {
     }
 
     private static String nomeArquivoColuna(FonteNomes fonte) {
-        String nome = nomeArquivoSemExtensao(fonte);
+        return abreviarNome(nomeArquivoSemExtensao(fonte));
+    }
+
+    private static String abreviarNome(String nome) {
         if (nome.length() <= 20) {
             return nome;
         }
@@ -1620,7 +1624,7 @@ public final class JanelaComparador extends JFrame {
                         SituacaoNome.descrever(igual, compararExames, compararConvenios),
                         dataComparacao(igual.datas1(), igual.datas2())})
                 .toList();
-        abas.addTab("Iguais (" + iguais.size() + ")", criarTabela(
+        abas.addTab("Nomes iguais (" + iguais.size() + ")", criarTabela(
                 new String[]{anterior ? "Nome (anterior)" : "Nome — " + nome1, "Linha",
                         anterior ? "Exames (anterior)" : "Exames — " + nome1,
                         anterior ? "Convênios (anterior)" : "Convênios — " + nome1,
@@ -1696,7 +1700,7 @@ public final class JanelaComparador extends JFrame {
                         formatarPercentual(par.similaridade()),
                         dataComparacao(par.datas1(), par.datas2())})
                 .toList();
-        abas.addTab("Semelhantes (" + semelhantes.size() + ")", criarTabela(
+        abas.addTab("Nomes semelhantes (" + semelhantes.size() + ")", criarTabela(
                 new String[]{anterior ? "Nome (anterior)" : "Nome — " + nome1, "Linha",
                         anterior ? "Exames (anterior)" : "Exames — " + nome1,
                         anterior ? "Convênios (anterior)" : "Convênios — " + nome1,
@@ -1724,7 +1728,7 @@ public final class JanelaComparador extends JFrame {
                     duplicado.exame(), duplicado.convenio(), linhas(duplicado.linhas()),
                     Datas.ouTraco(duplicado.datas())});
         }
-        abas.addTab("Duplicados (" + duplicados.size() + ")", criarTabela(
+        abas.addTab("Nomes duplicados (" + duplicados.size() + ")", criarTabela(
                 new String[]{"Arquivo", "Nome", "Exame", "Convênio", "Linhas", "Data"},
                 new Class<?>[]{String.class, String.class, String.class, String.class,
                         String.class, String.class},
@@ -1760,6 +1764,7 @@ public final class JanelaComparador extends JFrame {
         for (int i = 0; i < tipos.length; i++) {
             tipos[i] = String.class;
         }
+        tipos[1] = ExamesConsolidados.class;
 
         int[] larguras = new int[colunas.length];
         larguras[0] = 220;
@@ -1771,13 +1776,13 @@ public final class JanelaComparador extends JFrame {
             larguras[i] = 110;
         }
 
+        List<String> nomesOrigens = consolidado.nomesOrigens();
+
         List<Object[]> linhas = new ArrayList<>(consolidado.linhas().size());
         for (ConsolidadoNomes.Linha linha : consolidado.linhas()) {
             Object[] valores = new Object[colunas.length];
             valores[0] = linha.nome();
-            valores[1] = linha.exames().isEmpty()
-                    ? "—"
-                    : String.join("\n", linha.exames());
+            valores[1] = new ExamesConsolidados(linha.examesDetalhados(), nomesOrigens);
             int coluna = 2;
             for (int i = 0; i < origens; i++) {
                 valores[coluna++] = textoOuTraco(linha.conveniosPorOrigem().get(i));
@@ -1788,8 +1793,66 @@ public final class JanelaComparador extends JFrame {
             linhas.add(valores);
         }
 
-        abas.addTab("Consolidado (" + linhas.size() + ")",
-                criarTabela(colunas, tipos, linhas, larguras, true));
+        JPanel painel = new JPanel(new BorderLayout());
+        painel.add(criarLegendaOrigens(nomesOrigens), BorderLayout.NORTH);
+        painel.add(criarTabela(colunas, tipos, linhas, larguras, true), BorderLayout.CENTER);
+        abas.addTab("Consolidado (" + linhas.size() + ")", painel);
+    }
+
+    /**
+     * Legenda das cores usadas na coluna Exames do Consolidado, com o nome do
+     * arquivo de cada origem. Nomes longos são abreviados; o nome completo
+     * aparece no tooltip.
+     */
+    private static JPanel criarLegendaOrigens(List<String> nomesOrigens) {
+        JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        painel.setBackground(new Color(248, 250, 252));
+        painel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDA));
+
+        JLabel titulo = new JLabel("Cor dos exames por arquivo:");
+        titulo.setForeground(TEXTO_SUAVE);
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 11f));
+        painel.add(titulo);
+
+        for (int i = 0; i < nomesOrigens.size(); i++) {
+            String nome = nomesOrigens.get(i);
+            painel.add(itemLegenda(CoresExames.porIndice(i),
+                    abreviarNome(nome), nome));
+        }
+        if (nomesOrigens.size() > 1) {
+            painel.add(itemLegenda(CoresExames.compartilhada(),
+                    "presente em mais de um arquivo",
+                    "Exames que aparecem em mais de um dos arquivos comparados."));
+        }
+        return painel;
+    }
+
+    private static JPanel itemLegenda(Color cor, String texto) {
+        return itemLegenda(cor, texto, null);
+    }
+
+    private static JPanel itemLegenda(Color cor, String texto, String dica) {
+        JPanel item = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        item.setOpaque(false);
+
+        JLabel amostra = new JLabel();
+        amostra.setOpaque(true);
+        amostra.setBackground(cor);
+        amostra.setPreferredSize(new Dimension(12, 12));
+        amostra.setBorder(BorderFactory.createLineBorder(cor.darker()));
+
+        JLabel rotulo = new JLabel(texto);
+        rotulo.setForeground(CoresExames.doTexto(cor));
+        rotulo.setFont(rotulo.getFont().deriveFont(Font.BOLD, 11f));
+        if (dica != null) {
+            item.setToolTipText(dica);
+            rotulo.setToolTipText(dica);
+            amostra.setToolTipText(dica);
+        }
+
+        item.add(amostra);
+        item.add(rotulo);
+        return item;
     }
 
     /**
@@ -1987,6 +2050,9 @@ public final class JanelaComparador extends JFrame {
                     if (dicaEmTodasAsCelulas
                             || "Situação".equals(nomeColuna) || "Motivo".equals(nomeColuna)) {
                         Object valor = getValueAt(linha, coluna);
+                        if (valor instanceof ExamesConsolidados exames) {
+                            return exames.descricao();
+                        }
                         return valor == null ? null : valor.toString();
                     }
                 }
@@ -2043,6 +2109,18 @@ public final class JanelaComparador extends JFrame {
 
     private static String textoDe(Object valor) {
         return valor == null ? "" : String.valueOf(valor);
+    }
+
+    /** Escapa os caracteres que teriam significado no HTML dos renderers. */
+    private static String escaparHtml(String texto) {
+        return texto.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+
+    private static String corHex(Color cor) {
+        return CoresExames.hexadecimal(cor);
     }
 
     /** Leva o foco ao filtro da aba de resultado atualmente selecionada. */
@@ -2341,7 +2419,7 @@ public final class JanelaComparador extends JFrame {
             String curto1 = nomeArquivoCurto(resultado.origem1());
             String curto2 = nomeArquivoCurto(resultado.origem2());
             rotulos.put(SecaoRelatorio.RESUMO, "Resumo");
-            rotulos.put(SecaoRelatorio.IGUAIS, "Iguais");
+            rotulos.put(SecaoRelatorio.IGUAIS, "Nomes iguais");
             rotulos.put(SecaoRelatorio.CONFERENCIA, resultado.examesComparaveis()
                     ? "Conferência de exames"
                     : "Conferência (n.d.)");
@@ -2351,8 +2429,8 @@ public final class JanelaComparador extends JFrame {
             rotulos.put(SecaoRelatorio.SOMENTE2, anterior
                     ? "Só no " + curto2
                     : "Só em " + curto2);
-            rotulos.put(SecaoRelatorio.SEMELHANTES, "Semelhantes");
-            rotulos.put(SecaoRelatorio.DUPLICADOS, "Duplicados");
+            rotulos.put(SecaoRelatorio.SEMELHANTES, "Nomes semelhantes");
+            rotulos.put(SecaoRelatorio.DUPLICADOS, "Nomes duplicados");
             rotulos.put(SecaoRelatorio.CONSOLIDADO, "Consolidado");
             rotulos.put(SecaoRelatorio.RESULTADO_FINAL, "Resultado final");
 
@@ -2888,28 +2966,119 @@ public final class JanelaComparador extends JFrame {
     }
 
     /**
-     * Renderer da coluna Exames: mostra cada exame em uma linha, como no Excel.
+     * Valor da coluna Exames do Consolidado: mantém, para cada exame, os
+     * arquivos de origem. O texto continua igual ao da versão anterior para
+     * filtros, ordenação e exportação.
      */
-    private static final class ExamesRenderer extends javax.swing.JTextArea
-            implements TableCellRenderer {
+    private record ExamesConsolidados(List<ConsolidadoNomes.Exame> exames,
+                                      List<String> origens) {
+
+        private ExamesConsolidados {
+            exames = List.copyOf(exames);
+            origens = List.copyOf(origens);
+        }
+
+        @Override
+        public String toString() {
+            if (exames.isEmpty()) {
+                return "—";
+            }
+            List<String> textos = new ArrayList<>(exames.size());
+            for (ConsolidadoNomes.Exame exame : exames) {
+                textos.add(exame.texto());
+            }
+            return String.join("\n", textos);
+        }
+
+        private String descricao() {
+            if (exames.isEmpty()) {
+                return "Nenhum exame.";
+            }
+            StringBuilder html = new StringBuilder("<html><b>Origem dos exames</b>");
+            for (ConsolidadoNomes.Exame exame : exames) {
+                html.append("<br>").append(escaparHtml(exame.texto())).append(": ");
+                if (exame.origens().isEmpty()) {
+                    html.append("origem não informada");
+                    continue;
+                }
+                List<String> nomes = new ArrayList<>(exame.origens().size());
+                for (int origem : exame.origens()) {
+                    nomes.add(origem >= 0 && origem < origens.size()
+                            ? origens.get(origem)
+                            : "arquivo " + (origem + 1));
+                }
+                html.append(escaparHtml(String.join(", ", nomes)));
+            }
+            return html.append("</html>").toString();
+        }
+    }
+
+    /**
+     * Renderer da coluna Exames: mostra cada exame em uma linha, como no Excel.
+     * No Consolidado, cada exame recebe a cor do arquivo de origem.
+     */
+    private static final class ExamesRenderer extends JLabel implements TableCellRenderer {
 
         private ExamesRenderer() {
-            setLineWrap(false);
-            setEditable(false);
             setOpaque(true);
+            setVerticalAlignment(SwingConstants.TOP);
+            setVerticalTextPosition(SwingConstants.TOP);
         }
 
         @Override
         public Component getTableCellRendererComponent(JTable tabela, Object valor,
                                                        boolean selecionado, boolean comFoco,
                                                        int linha, int coluna) {
-            setText(valor == null ? "" : valor.toString());
             setFont(tabela.getFont());
             setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
             setBackground(selecionado ? tabela.getSelectionBackground()
                     : (linha % 2 == 0 ? Color.WHITE : new Color(249, 250, 251)));
-            setForeground(selecionado ? tabela.getSelectionForeground() : tabela.getForeground());
+            Color padrao = selecionado ? tabela.getSelectionForeground() : tabela.getForeground();
+            setForeground(padrao);
+
+            if (valor instanceof ExamesConsolidados exames) {
+                setText(htmlExames(exames, selecionado ? padrao : null));
+            } else {
+                String texto = valor == null ? "" : valor.toString();
+                setText(htmlTexto(texto, padrao));
+            }
             return this;
+        }
+
+        private static String htmlExames(ExamesConsolidados celula, Color corSelecao) {
+            if (celula.exames().isEmpty()) {
+                return htmlTexto("—", corSelecao == null ? TEXTO_SUAVE : corSelecao);
+            }
+            StringBuilder html = new StringBuilder("<html>");
+            for (int i = 0; i < celula.exames().size(); i++) {
+                if (i > 0) {
+                    html.append("<br>");
+                }
+                ConsolidadoNomes.Exame exame = celula.exames().get(i);
+                Color cor = CoresExames.doExame(exame);
+                html.append("<span style='background-color:").append(corHex(cor))
+                        .append("; color:").append(corHex(CoresExames.doTexto(cor))).append("'>&nbsp;")
+                        .append(htmlSemQuebra(exame.texto())).append("&nbsp;</span>");
+            }
+            return html.append("</html>").toString();
+        }
+
+        private static String htmlTexto(String texto, Color cor) {
+            StringBuilder html = new StringBuilder("<html><font color='")
+                    .append(corHex(cor)).append("'>");
+            String[] linhas = texto.split("\n", -1);
+            for (int i = 0; i < linhas.length; i++) {
+                if (i > 0) {
+                    html.append("<br>");
+                }
+                html.append(htmlSemQuebra(linhas[i]));
+            }
+            return html.append("</font></html>").toString();
+        }
+
+        /** Escapa o texto e evita que um exame seja quebrado no meio. */
+        private static String htmlSemQuebra(String texto) {
+            return escaparHtml(texto).replace(" ", "&nbsp;");
         }
     }
 

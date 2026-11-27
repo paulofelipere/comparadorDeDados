@@ -115,14 +115,14 @@ class AplicacaoTest {
         try (XSSFWorkbook livro = new XSSFWorkbook(Files.newInputStream(relatorio))) {
             assertEquals(7, livro.getNumberOfSheets());
             assertEquals("Resumo", livro.getSheetName(0));
-            assertEquals("Iguais", livro.getSheetName(1));
+            assertEquals("Nomes iguais", livro.getSheetName(1));
             assertEquals("Conferência de exames", livro.getSheetName(2));
             assertEquals("Somente no arquivo 1", livro.getSheetName(3));
             assertEquals("Somente no arquivo 2", livro.getSheetName(4));
-            assertEquals("Semelhantes", livro.getSheetName(5));
-            assertEquals("Duplicados", livro.getSheetName(6));
+            assertEquals("Nomes semelhantes", livro.getSheetName(5));
+            assertEquals("Nomes duplicados", livro.getSheetName(6));
 
-            Sheet iguais = livro.getSheet("Iguais");
+            Sheet iguais = livro.getSheet("Nomes iguais");
             assertEquals("Nome — xlsx1", iguais.getRow(0).getCell(0).getStringCellValue());
             assertEquals("Data", iguais.getRow(0).getCell(9).getStringCellValue());
             assertEquals("25/08/2026", iguais.getRow(1).getCell(9).getStringCellValue());
@@ -151,7 +151,7 @@ class AplicacaoTest {
 
         assertEquals(1, resultado.codigo());
         try (XSSFWorkbook livro = new XSSFWorkbook(Files.newInputStream(relatorio))) {
-            Sheet iguais = livro.getSheet("Iguais");
+            Sheet iguais = livro.getSheet("Nomes iguais");
             assertEquals("Comparação", iguais.getRow(0).getCell(0).getStringCellValue());
             assertTrue(iguais.getLastRowNum() >= 1);
 
