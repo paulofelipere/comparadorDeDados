@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="pt-BR" xmlns="http://schemas.microsoft.com/wix/2006/localization" Codepage="1252">
+  <String Id="message.install.dir.exist">A pasta [INSTALLDIR] já existe. Deseja instalar nessa pasta mesmo assim?</String>
+  <String Id="MainFeatureTitle">Recurso principal</String>
+  <String Id="DowngradeErrorMessage">Uma versão superior de [ProductName] já está instalada. A instalação de versões anteriores não é permitida. A instalação será encerrada.</String>
+  <String Id="DisallowUpgradeErrorMessage">Uma versão inferior de [ProductName] já está instalada. A atualização não é permitida. A instalação será encerrada.</String>
+
+  <String Id="ShortcutPromptDlg_Title">[ProductName] — Instalação</String>
+  <String Id="ShortcutPromptDlgTitle">{\WixUI_Font_Title}Atalhos</String>
+  <String Id="ShortcutPromptDlgBannerBitmap">WixUI_Bmp_Banner</String>
+  <String Id="ShortcutPromptDlgDescription">Selecione os atalhos que deseja criar.</String>
+  <String Id="ShortcutPromptDlgDesktopShortcutControlLabel">Criar atalho na área de trabalho</String>
+  <String Id="ShortcutPromptDlgStartMenuShortcutControlLabel">Criar atalho no menu Iniciar</String>
+  <String Id="InstallDirNotEmptyDlg_Title">[ProductName] — Instalação</String>
+  <String Id="ContextMenuCommandLabel">Abrir com [ProductName]</String>
+</WixLocalization>

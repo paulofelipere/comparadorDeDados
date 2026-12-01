@@ -6,6 +6,7 @@ import org.example.comparacao.ComparadorNomes;
 import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
 import org.example.comparacao.ConsolidadoNomes;
+import org.example.comparacao.ConvenioPaciente;
 import org.example.comparacao.CoresExames;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
@@ -1649,6 +1650,29 @@ public final class JanelaComparador extends JFrame {
                 new Class<?>[]{String.class, String.class, String.class, String.class,
                         String.class},
                 conferencias, new int[]{170, 250, 50, 400, 160}));
+
+        if (compararConvenios) {
+            List<ConvenioPaciente> convenios = ConvenioPaciente.comparar(resultado);
+            long diferentes = convenios.stream()
+                    .filter(ConvenioPaciente::diferentes)
+                    .count();
+            abas.addTab("Convênios (" + convenios.size() + ")", criarTabela(
+                    new String[]{"Nome",
+                            anterior ? "Convênio (anterior)" : "Convênio — " + nome1,
+                            anterior ? "Convênio (novo)" : "Convênio — " + nome2},
+                    new Class<?>[]{String.class, String.class, String.class},
+                    convenios.stream()
+                            .map(convenio -> new Object[]{
+                                    convenio.nome(),
+                                    convenio.convenios1Texto(),
+                                    convenio.convenios2Texto()})
+                            .toList(),
+                    new int[]{260, 200, 200}));
+            abas.setToolTipTextAt(abas.getTabCount() - 1,
+                    diferentes + " de " + convenios.size()
+                            + " pacientes com convênios diferentes ou sem correspondência "
+                            + "no outro arquivo. SUS CONTRATO é equivalente a SUS.");
+        }
 
         List<Object[]> somente1 = resultado.somente1().stream()
                 .map(registro -> new Object[]{registro.linha(), registro.original(),

@@ -104,9 +104,10 @@ A janela permite:
 - escolher o delimitador/codificação dos CSVs;
 - ligar/desligar a busca por nomes parecidos e ajustar o limiar de similaridade;
 - ver o resumo em cartões (iguais, grafia diferente, exclusivos, semelhantes e duplicados);
-- revisar os detalhes nas abas **Nomes iguais**, **Só em <arquivo>**, **Nomes semelhantes** e
-  **Nomes duplicados**, com ordenação pelas colunas. Os títulos das colunas usam o nome do arquivo
-  no lugar de **Arquivo 1/2** e **Exames 1/2**;
+- revisar os detalhes nas abas **Nomes iguais**, **Conferência de exames**, **Convênios**,
+  **Só em <arquivo>**, **Nomes semelhantes** e **Nomes duplicados**, com ordenação pelas
+  colunas. Os títulos das colunas usam o nome do arquivo no lugar de **Arquivo 1/2** e
+  **Exames 1/2**;
 - visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
 - exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
 - gerar os arquivos de exemplo com um clique;
@@ -276,6 +277,27 @@ A comparação de exames usa um algoritmo próprio (limiar padrão de **80%**, a
 - Se achar que o critério está rígido ou frouxo demais, ajuste **Semelhança de exames (%)** e
   compare novamente.
 
+### Convênios dos pacientes
+
+A aba **Convênios** mostra o nome do paciente uma única vez e o convênio de cada arquivo,
+lado a lado. Também entram na lista os pacientes que existem em apenas um dos arquivos e os
+que não têm convênio.
+
+| Nome | Convênio — arquivo 1 | Convênio — arquivo 2 |
+|---|---|---|
+| Ana Paula | SUS | SUS CONTRATO |
+| Bruno Lima | DX | — |
+| Renata Cardoso | — | UNIMED |
+| Carla Souza | — | — |
+
+- A comparação ignora a ordem dos convênios e usa a mesma normalização do restante do programa:
+  **SUS CONTRATO** é equivalente a **SUS**.
+- Pacientes que só existem em um arquivo aparecem com `—` no lado em que não estão.
+  Pacientes sem convênio também aparecem, com `—` nas duas colunas.
+- A aba só é exibida quando os dois arquivos possuem coluna de convênio.
+- A contagem da aba mostra quantos pacientes foram listados; o tooltip informa quantos têm
+  convênios diferentes ou não têm correspondência no outro arquivo.
+
 ### Sobre, LinkedIn e GitHub
 
 ![Janela Sobre](docs/interface-sobre.png)
@@ -433,7 +455,7 @@ O formato é escolhido pela extensão: `.xlsx` (uma planilha por aba), `.html` (
 
 #### Relatório XLSX
 
-O arquivo `.xlsx` reproduz as abas da janela, cada uma em uma planilha:
+O arquivo `.xlsx` reproduz as abas exportáveis da janela, cada uma em uma planilha:
 
 | Planilha | Conteúdo |
 |---|---|
@@ -444,6 +466,9 @@ O arquivo `.xlsx` reproduz as abas da janela, cada uma em uma planilha:
 | **Somente no arquivo 2** | Registros exclusivos do segundo arquivo. |
 | **Nomes semelhantes** | Pares de nomes parecidos, com similaridade e data. |
 | **Nomes duplicados** | Registros repetidos, com linhas e data. |
+
+A aba **Convênios** é uma visão de conferência na tela. No relatório XLSX, os convênios dos
+pacientes aparecem na planilha **Nomes iguais** e nas demais seções que exibem convênios.
 
 Cada planilha tem cabeçalho destacado, filtro automático, painel congelado e larguras ajustadas.
 No **console**, quando o relatório contém mais de um par (por exemplo, `--todas-abas`), é incluída
@@ -559,8 +584,8 @@ No console, o relatório inclui todas as abas comparadas.
 
 ![Filtro na aba de conferência](docs/interface-filtro.png)
 
-Cada aba de resultado — **Nomes iguais**, **Conferência de exames**, **Somente no arquivo 1**,
-**Somente no arquivo 2**, **Nomes semelhantes** e **Nomes duplicados** — tem a barra **Filtrar**:
+Cada aba de resultado — **Nomes iguais**, **Conferência de exames**, **Convênios**,
+**Somente no arquivo 1**, **Somente no arquivo 2**, **Nomes semelhantes** e **Nomes duplicados** — tem a barra **Filtrar**:
 
 - digite parte do texto para mostrar apenas as linhas que contêm o termo;
 - escolha a coluna em **Todas as colunas** para restringir cada busca;
