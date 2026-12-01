@@ -19,6 +19,7 @@ import org.example.comparacao.ComparacaoMultipla;
 import org.example.comparacao.ConferenciaExame;
 import org.example.comparacao.ConferenciaExames;
 import org.example.comparacao.ConsolidadoNomes;
+import org.example.comparacao.ConvenioPaciente;
 import org.example.comparacao.CoresExames;
 import org.example.comparacao.Datas;
 import org.example.comparacao.Duplicado;
@@ -109,7 +110,7 @@ public final class ExportadorRelatorio {
                         gerarHtml(comparacao, limiarExames, efetivas, consolidado, nomes),
                         StandardCharsets.UTF_8);
             } else {
-                exportarTexto(filtrar(comparacao, efetivas), destino, efetivas, consolidado);
+                exportarTexto(comparacao, destino, efetivas, consolidado);
             }
         } catch (IOException e) {
             throw new LeituraException("Não foi possível salvar o relatório em '" + destino + "': "
@@ -118,21 +119,30 @@ public final class ExportadorRelatorio {
     }
 
     /**
-     * Cria uma visão com apenas as listas das seções escolhidas, usada nos
-     * formatos CSV e TXT.
+     * Cria uma visão com apenas as listas das seções escolhidas, usada no CSV.
+     * Os dados de convênios são mantidos também quando a seção Convênios está
+     * selecionada, pois são derivados dos nomes iguais e exclusivos.
      */
     private static ComparacaoMultipla filtrar(ComparacaoMultipla comparacao,
                                               Set<SecaoRelatorio> secoes) {
+        return filtrar(comparacao, secoes, true);
+    }
+
+    private static ComparacaoMultipla filtrar(ComparacaoMultipla comparacao,
+                                              Set<SecaoRelatorio> secoes,
+                                              boolean incluirDadosConvenios) {
+        boolean convenios = incluirDadosConvenios
+                && secoes.contains(SecaoRelatorio.CONVENIOS);
         List<ResultadoComparacao> resultados = new ArrayList<>(comparacao.resultados().size());
         for (ResultadoComparacao resultado : comparacao.resultados()) {
             resultados.add(new ResultadoComparacao(
                     resultado.origem1(),
                     resultado.origem2(),
-                    secoes.contains(SecaoRelatorio.IGUAIS)
+                    secoes.contains(SecaoRelatorio.IGUAIS) || convenios
                             ? resultado.iguais() : List.of(),
-                    secoes.contains(SecaoRelatorio.SOMENTE1)
+                    secoes.contains(SecaoRelatorio.SOMENTE1) || convenios
                             ? resultado.somente1() : List.of(),
-                    secoes.contains(SecaoRelatorio.SOMENTE2)
+                    secoes.contains(SecaoRelatorio.SOMENTE2) || convenios
                             ? resultado.somente2() : List.of(),
                     secoes.contains(SecaoRelatorio.SEMELHANTES)
                             ? resultado.semelhantes() : List.of(),
@@ -148,7 +158,10 @@ public final class ExportadorRelatorio {
                                       Set<SecaoRelatorio> secoes,
                                       ConsolidadoNomes consolidado) throws IOException {
         try (PrintStream saida = new PrintStream(Files.newOutputStream(destino), true, StandardCharsets.UTF_8)) {
-            RelatorioConsole.imprimir(comparacao, saida, false);
+            RelatorioConsole.imprimir(filtrar(comparacao, secoes, false), saida, false);
+            if (secoes.contains(SecaoRelatorio.CONVENIOS)) {
+                imprimirConveniosTexto(comparacao, saida);
+            }
             if (secoes.contains(SecaoRelatorio.CONSOLIDADO) && consolidado != null) {
                 saida.println();
                 saida.println("=".repeat(64));
@@ -186,6 +199,37 @@ public final class ExportadorRelatorio {
         }
     }
 
+    private static void imprimirConveniosTexto(ComparacaoMultipla comparacao,
+                                                PrintStream saida) {
+        boolean multipla = !comparacao.unica();
+        saida.println();
+        saida.println("=".repeat(64));
+        saida.println(" CONVÊNIOS DOS PACIENTES");
+        saida.println("=".repeat(64));
+        for (int i = 0; i < comparacao.resultados().size(); i++) {
+            ResultadoComparacao resultado = comparacao.resultados().get(i);
+            if (multipla) {
+                saida.println(" Comparação: " + comparacao.rotulo(i));
+            }
+            if (!resultado.conveniosComparaveis()) {
+                saida.println("  Não disponível: um dos arquivos não possui coluna de convênio.");
+                saida.println();
+                continue;
+            }
+            List<ConvenioPaciente> convenios = ConvenioPaciente.comparar(resultado);
+            if (convenios.isEmpty()) {
+                saida.println("  Nenhum paciente.");
+            } else {
+                for (ConvenioPaciente convenio : convenios) {
+                    saida.println("  " + convenio.nome());
+                    saida.println("    Convênio 1: " + convenio.convenios1Texto());
+                    saida.println("    Convênio 2: " + convenio.convenios2Texto());
+                }
+            }
+            saida.println();
+        }
+    }
+
     private static void exportarCsv(ComparacaoMultipla comparacao, Path destino,
                                     Set<SecaoRelatorio> secoes,
                                     ConsolidadoNomes consolidado) throws IOException {
@@ -205,51 +249,70 @@ public final class ExportadorRelatorio {
                     String aba1 = aba(resultado.origem1());
                     String aba2 = aba(resultado.origem2());
 
-                    for (NomeIgual igual : resultado.iguais()) {
-                        registrar(impressora, 
-                                igual.grafiaDiferente() ? "IGUAL_GRAFIA_DIFERENTE" : "IGUAL",
-                                nomeArquivo1, aba1, igual.nome1(), igual.linha1(),
-                                igual.exames1Texto(), igual.convenios1Texto(),
-                                nomeArquivo2, aba2, igual.nome2(), igual.linha2(),
-                                igual.exames2Texto(), igual.convenios2Texto(), "",
-                                Datas.comparacao(igual.datas1(), igual.datas2()));
+                    if (secoes.contains(SecaoRelatorio.IGUAIS)) {
+                        for (NomeIgual igual : resultado.iguais()) {
+                            registrar(impressora,
+                                    igual.grafiaDiferente() ? "IGUAL_GRAFIA_DIFERENTE" : "IGUAL",
+                                    nomeArquivo1, aba1, igual.nome1(), igual.linha1(),
+                                    igual.exames1Texto(), igual.convenios1Texto(),
+                                    nomeArquivo2, aba2, igual.nome2(), igual.linha2(),
+                                    igual.exames2Texto(), igual.convenios2Texto(), "",
+                                    Datas.comparacao(igual.datas1(), igual.datas2()));
+                        }
                     }
-                    for (RegistroNome registro : resultado.somente1()) {
-                        registrar(impressora, "SOMENTE_ARQUIVO_1",
-                                nomeArquivo1, aba1, registro.original(), registro.linha(),
-                                registro.exame(), registro.convenio(),
-                                nomeArquivo2, aba2, "", "", "", "", "",
-                                registro.data());
+                    if (secoes.contains(SecaoRelatorio.SOMENTE1)) {
+                        for (RegistroNome registro : resultado.somente1()) {
+                            registrar(impressora, "SOMENTE_ARQUIVO_1",
+                                    nomeArquivo1, aba1, registro.original(), registro.linha(),
+                                    registro.exame(), registro.convenio(),
+                                    nomeArquivo2, aba2, "", "", "", "", "",
+                                    registro.data());
+                        }
                     }
-                    for (RegistroNome registro : resultado.somente2()) {
-                        registrar(impressora, "SOMENTE_ARQUIVO_2",
-                                nomeArquivo1, aba1, "", "", "", "",
-                                nomeArquivo2, aba2, registro.original(), registro.linha(),
-                                registro.exame(), registro.convenio(), "",
-                                registro.data());
+                    if (secoes.contains(SecaoRelatorio.SOMENTE2)) {
+                        for (RegistroNome registro : resultado.somente2()) {
+                            registrar(impressora, "SOMENTE_ARQUIVO_2",
+                                    nomeArquivo1, aba1, "", "", "", "",
+                                    nomeArquivo2, aba2, registro.original(), registro.linha(),
+                                    registro.exame(), registro.convenio(), "",
+                                    registro.data());
+                        }
                     }
-                    for (ParSemelhante par : resultado.semelhantes()) {
-                        registrar(impressora, "SEMELHANTE",
-                                nomeArquivo1, aba1, par.nome1(), par.linha1(),
-                                par.exames1Texto(), par.convenios1Texto(),
-                                nomeArquivo2, aba2, par.nome2(), par.linha2(),
-                                par.exames2Texto(), par.convenios2Texto(),
-                                String.format(Locale.ROOT, "%.3f", par.similaridade()),
-                                Datas.comparacao(par.datas1(), par.datas2()));
+                    if (secoes.contains(SecaoRelatorio.CONVENIOS)) {
+                        for (ConvenioPaciente convenio : ConvenioPaciente.comparar(resultado)) {
+                            registrar(impressora, "CONVENIO",
+                                    nomeArquivo1, aba1, convenio.nome(), "",
+                                    "", convenio.convenios1Texto(),
+                                    nomeArquivo2, aba2, convenio.nome(), "",
+                                    "", convenio.convenios2Texto(), "", "");
+                        }
                     }
-                    for (Duplicado duplicado : resultado.duplicados1()) {
-                        registrar(impressora, "DUPLICADO_ARQUIVO_1",
-                                nomeArquivo1, aba1, duplicado.nome(), linhas(duplicado),
-                                duplicado.exame(), duplicado.convenio(),
-                                nomeArquivo2, aba2, "", "", "", "", "",
-                                Datas.texto(duplicado.datas()));
+                    if (secoes.contains(SecaoRelatorio.SEMELHANTES)) {
+                        for (ParSemelhante par : resultado.semelhantes()) {
+                            registrar(impressora, "SEMELHANTE",
+                                    nomeArquivo1, aba1, par.nome1(), par.linha1(),
+                                    par.exames1Texto(), par.convenios1Texto(),
+                                    nomeArquivo2, aba2, par.nome2(), par.linha2(),
+                                    par.exames2Texto(), par.convenios2Texto(),
+                                    String.format(Locale.ROOT, "%.3f", par.similaridade()),
+                                    Datas.comparacao(par.datas1(), par.datas2()));
+                        }
                     }
-                    for (Duplicado duplicado : resultado.duplicados2()) {
-                        registrar(impressora, "DUPLICADO_ARQUIVO_2",
-                                nomeArquivo1, aba1, "", "", "", "",
-                                nomeArquivo2, aba2, duplicado.nome(), linhas(duplicado),
-                                duplicado.exame(), duplicado.convenio(), "",
-                                Datas.texto(duplicado.datas()));
+                    if (secoes.contains(SecaoRelatorio.DUPLICADOS)) {
+                        for (Duplicado duplicado : resultado.duplicados1()) {
+                            registrar(impressora, "DUPLICADO_ARQUIVO_1",
+                                    nomeArquivo1, aba1, duplicado.nome(), linhas(duplicado),
+                                    duplicado.exame(), duplicado.convenio(),
+                                    nomeArquivo2, aba2, "", "", "", "", "",
+                                    Datas.texto(duplicado.datas()));
+                        }
+                        for (Duplicado duplicado : resultado.duplicados2()) {
+                            registrar(impressora, "DUPLICADO_ARQUIVO_2",
+                                    nomeArquivo1, aba1, "", "", "", "",
+                                    nomeArquivo2, aba2, duplicado.nome(), linhas(duplicado),
+                                    duplicado.exame(), duplicado.convenio(), "",
+                                    Datas.texto(duplicado.datas()));
+                        }
                     }
                 }
 
@@ -379,6 +442,9 @@ public final class ExportadorRelatorio {
             if (secoes.contains(SecaoRelatorio.CONFERENCIA)) {
                 criarAbaConferencia(livro, comparacao, multipla, limiarExames, cabecalho,
                         nomeAba(rotulo(rotulos, SecaoRelatorio.CONFERENCIA)));
+            }
+            if (secoes.contains(SecaoRelatorio.CONVENIOS)) {
+                criarAbaConvenios(livro, comparacao, multipla, cabecalho);
             }
             if (secoes.contains(SecaoRelatorio.SOMENTE1)) {
                 criarAbaSomente(livro, comparacao, multipla, true, cabecalho,
@@ -538,6 +604,31 @@ public final class ExportadorRelatorio {
                 item.createCell(c++).setCellValue(conferencia.feitoTexto());
                 item.createCell(c++).setCellValue(conferencia.motivo());
                 item.createCell(c).setCellValue(conferencia.dataTexto());
+            }
+        }
+        terminarAba(aba, linha);
+    }
+
+    private static void criarAbaConvenios(Workbook livro, ComparacaoMultipla comparacao,
+                                          boolean multipla, CellStyle cabecalho) {
+        String nome1 = "Arquivo 1";
+        String nome2 = "Arquivo 2";
+        if (!multipla && !comparacao.resultados().isEmpty()) {
+            nome1 = nomeFonteColuna(comparacao.resultados().get(0).origem1());
+            nome2 = nomeFonteColuna(comparacao.resultados().get(0).origem2());
+        }
+        Sheet aba = iniciarAba(livro, "Convênios", cabecalho,
+                comRotulo(multipla, "Nome", "Convênio — " + nome1, "Convênio — " + nome2),
+                comRotulo(multipla, 32, 24, 24));
+        int linha = 1;
+        for (int i = 0; i < comparacao.resultados().size(); i++) {
+            ResultadoComparacao resultado = comparacao.resultados().get(i);
+            for (ConvenioPaciente convenio : ConvenioPaciente.comparar(resultado)) {
+                Row item = novaLinha(aba, linha++, multipla, comparacao.rotulo(i));
+                int c = inicio(multipla);
+                item.createCell(c++).setCellValue(convenio.nome());
+                item.createCell(c++).setCellValue(convenio.convenios1Texto());
+                item.createCell(c).setCellValue(convenio.convenios2Texto());
             }
         }
         terminarAba(aba, linha);
@@ -1271,6 +1362,33 @@ public final class ExportadorRelatorio {
                             .append(conferencia.feitoTexto()).append("</td><td>")
                             .append(escapar(conferencia.motivo())).append("</td><td>")
                             .append(escapar(conferencia.dataTexto())).append("</td></tr>");
+                }
+                html.append("</table>");
+            }
+        }
+
+        if (secoes.contains(SecaoRelatorio.CONVENIOS)) {
+            List<ConvenioPaciente> convenios = ConvenioPaciente.comparar(resultado);
+            html.append('<').append(tag).append('>')
+                    .append(escapar(rotulo(rotulos, SecaoRelatorio.CONVENIOS)))
+                    .append(" (").append(convenios.size()).append(")</")
+                    .append(tag).append('>');
+            if (convenios.isEmpty()) {
+                html.append("<p class=\"info\">")
+                        .append(resultado.conveniosComparaveis()
+                                ? "Nenhum paciente para comparar."
+                                : "A comparação de convênios não está disponível porque "
+                                + "um dos arquivos não possui coluna de convênio.")
+                        .append("</p>");
+            } else {
+                html.append("<table><tr><th>Nome</th><th>Convênio — ")
+                        .append(escapar(nome1)).append("</th><th>Convênio — ")
+                        .append(escapar(nome2)).append("</th></tr>");
+                for (ConvenioPaciente convenio : convenios) {
+                    html.append("<tr><td>").append(escapar(convenio.nome()))
+                            .append("</td><td>").append(escapar(convenio.convenios1Texto()))
+                            .append("</td><td>").append(escapar(convenio.convenios2Texto()))
+                            .append("</td></tr>");
                 }
                 html.append("</table>");
             }

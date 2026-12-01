@@ -58,8 +58,8 @@ class ExportadorRelatorioSecoesTest {
 
         try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
             assertEquals(List.of("Resumo", "Nomes iguais", "Conferência de exames",
-                            "Somente no arquivo 1", "Somente no arquivo 2", "Nomes semelhantes",
-                            "Nomes duplicados"),
+                            "Convênios", "Somente no arquivo 1", "Somente no arquivo 2",
+                            "Nomes semelhantes", "Nomes duplicados"),
                     java.util.stream.IntStream.range(0, livro.getNumberOfSheets())
                             .mapToObj(livro::getSheetName)
                             .toList());
@@ -157,6 +157,75 @@ class ExportadorRelatorioSecoesTest {
         assertTrue(html.contains("background-color:#BBF7D0"));
         assertTrue(html.contains("HEMOGRAMA"));
         assertTrue(html.contains("MAMOGRAFIA"));
+    }
+
+    @Test
+    void exportaConveniosNoXlsx() throws IOException {
+        Path destino = diretorio.resolve("convenios.xlsx");
+
+        ExportadorRelatorio.exportar(comparacao(), destino, 0.80,
+                EnumSet.of(SecaoRelatorio.CONVENIOS));
+
+        try (Workbook livro = WorkbookFactory.create(destino.toFile())) {
+            assertEquals(1, livro.getNumberOfSheets());
+            assertEquals("Convênios", livro.getSheetName(0));
+            Sheet aba = livro.getSheetAt(0);
+            Row cabecalho = aba.getRow(0);
+            assertEquals("Nome", cabecalho.getCell(0).getStringCellValue());
+            assertTrue(cabecalho.getCell(1).getStringCellValue().startsWith("Convênio — "));
+            assertTrue(cabecalho.getCell(2).getStringCellValue().startsWith("Convênio — "));
+            assertEquals(5, aba.getLastRowNum());
+
+            boolean encontrouAna = false;
+            for (int linha = 1; linha <= aba.getLastRowNum(); linha++) {
+                Row item = aba.getRow(linha);
+                if ("Ana Paula".equals(item.getCell(0).getStringCellValue())) {
+                    encontrouAna = true;
+                    assertEquals("SUS", item.getCell(1).getStringCellValue());
+                    assertEquals("SUS", item.getCell(2).getStringCellValue());
+                }
+            }
+            assertTrue(encontrouAna);
+        }
+    }
+
+    @Test
+    void csvIncluiConveniosQuandoSelecionados() throws IOException {
+        Path destino = diretorio.resolve("convenios.csv");
+
+        ExportadorRelatorio.exportar(comparacao(), destino, 0.80,
+                EnumSet.of(SecaoRelatorio.CONVENIOS));
+
+        String csv = Files.readString(destino, StandardCharsets.UTF_8);
+        assertTrue(csv.contains("CONVENIO"));
+        assertTrue(csv.contains("Ana Paula"));
+        assertFalse(csv.contains("IGUAL,"));
+        assertFalse(csv.contains("SOMENTE_ARQUIVO"));
+    }
+
+    @Test
+    void htmlIncluiConveniosQuandoSelecionados() throws IOException {
+        Path destino = diretorio.resolve("convenios.html");
+
+        ExportadorRelatorio.exportar(comparacao(), destino, 0.80,
+                EnumSet.of(SecaoRelatorio.CONVENIOS));
+
+        String html = Files.readString(destino, StandardCharsets.UTF_8);
+        assertTrue(html.contains("Convênios"));
+        assertTrue(html.contains("Ana Paula"));
+        assertTrue(html.contains("Convênio — "));
+    }
+
+    @Test
+    void textoIncluiConveniosQuandoSelecionados() throws IOException {
+        Path destino = diretorio.resolve("convenios.txt");
+
+        ExportadorRelatorio.exportar(comparacao(), destino, 0.80,
+                EnumSet.of(SecaoRelatorio.CONVENIOS));
+
+        String texto = Files.readString(destino, StandardCharsets.UTF_8);
+        assertTrue(texto.contains("CONVÊNIOS DOS PACIENTES"));
+        assertTrue(texto.contains("Ana Paula"));
     }
 
     private static String rgb(XSSFColor cor) {

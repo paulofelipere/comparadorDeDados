@@ -2447,6 +2447,7 @@ public final class JanelaComparador extends JFrame {
             rotulos.put(SecaoRelatorio.CONFERENCIA, resultado.examesComparaveis()
                     ? "Conferência de exames"
                     : "Conferência (n.d.)");
+            rotulos.put(SecaoRelatorio.CONVENIOS, "Convênios");
             rotulos.put(SecaoRelatorio.SOMENTE1, anterior
                     ? "Só no Resultado anterior"
                     : "Só em " + curto1);
@@ -2462,7 +2463,8 @@ public final class JanelaComparador extends JFrame {
             String rotulo = (i + 1) + ". " + comparacaoAtual.rotulo(i)
                     + (resultado.temDiferencas() ? " • com diferenças" : " • sem diferenças");
             opcoes.add(new DialogoExportarRelatorio.OpcaoComparacao(
-                    rotulo, rotulos, consolidadoDisponivel, anterior));
+                    rotulo, rotulos, consolidadoDisponivel,
+                    resultado.conveniosComparaveis(), anterior));
         }
         return opcoes;
     }

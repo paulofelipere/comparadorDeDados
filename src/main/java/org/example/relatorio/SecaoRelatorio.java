@@ -7,6 +7,7 @@ public enum SecaoRelatorio {
     RESUMO("Resumo"),
     IGUAIS("Nomes iguais"),
     CONFERENCIA("Conferência de exames"),
+    CONVENIOS("Convênios"),
     SOMENTE1("Somente no arquivo 1"),
     SOMENTE2("Somente no arquivo 2"),
     SEMELHANTES("Nomes semelhantes"),

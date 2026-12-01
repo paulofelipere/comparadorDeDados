@@ -462,13 +462,13 @@ O arquivo `.xlsx` reproduz as abas exportáveis da janela, cada uma em uma plani
 | **Resumo** | Totais por comparação (iguais, exclusivos, semelhantes, duplicados) e arquivos comparados. |
 | **Nomes iguais** | Nomes presentes nos dois arquivos, exames, convênios, situação e data. |
 | **Conferência de exames** | Resultado da conferência: nome, exame, feito, motivo e data. |
+| **Convênios** | Nome do paciente e convênios de cada arquivo, incluindo exclusivos e sem convênio. |
 | **Somente no arquivo 1** | Registros exclusivos do primeiro arquivo. |
 | **Somente no arquivo 2** | Registros exclusivos do segundo arquivo. |
 | **Nomes semelhantes** | Pares de nomes parecidos, com similaridade e data. |
 | **Nomes duplicados** | Registros repetidos, com linhas e data. |
 
-A aba **Convênios** é uma visão de conferência na tela. No relatório XLSX, os convênios dos
-pacientes aparecem na planilha **Nomes iguais** e nas demais seções que exibem convênios.
+A seção **Convênios** também é incluída nas exportações XLSX, HTML, CSV e TXT.
 
 Cada planilha tem cabeçalho destacado, filtro automático, painel congelado e larguras ajustadas.
 No **console**, quando o relatório contém mais de um par (por exemplo, `--todas-abas`), é incluída
@@ -573,8 +573,8 @@ A exportação do relatório usa a **comparação escolhida na janela de exporta
 escolher o arquivo, a janela **Exportar relatório** permite escolher qual comparação será
 exportada (por exemplo, o resultado anterior ou o novo arquivo no modo congelado) e marcar
 quais abas serão incluídas: **Resumo**, **Nomes iguais**, **Conferência de exames**,
-**Só no Resultado anterior**, **Só no <nome do arquivo>**, **Nomes semelhantes**,
-**Nomes duplicados**
+**Convênios**, **Só no Resultado anterior**, **Só no <nome do arquivo>**,
+**Nomes semelhantes**, **Nomes duplicados**
 e, no modo congelado, **Consolidado** e **Resultado final**. Os nomes acompanham os títulos
 exibidos na tela. No XLSX, cada aba marcada gera uma planilha; a aba **Consolidado** mantém
 um exame por linha e a aba **Resultado final** mantém a lista de pendências.
