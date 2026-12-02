@@ -1514,8 +1514,8 @@ public final class JanelaComparador extends JFrame {
 
         if (anterior) {
             adicionarAbaResultadoFinal(inconsistencias);
-            adicionarAbaConsolidado(resultado);
         }
+        adicionarAbaConsolidado(resultado);
 
         List<Object[]> iguais = resultado.iguais().stream()
                 .map(igual -> new Object[]{
@@ -1559,16 +1559,21 @@ public final class JanelaComparador extends JFrame {
                     .count();
             abas.addTab("Convênios (" + convenios.size() + ")", criarTabela(
                     new String[]{"Nome",
+                            anterior ? "Exames (anterior)" : "Exames — " + nome1,
                             anterior ? "Convênio (anterior)" : "Convênio — " + nome1,
+                            anterior ? "Exames (novo)" : "Exames — " + nome2,
                             anterior ? "Convênio (novo)" : "Convênio — " + nome2},
-                    new Class<?>[]{String.class, String.class, String.class},
+                    new Class<?>[]{String.class, String.class, String.class,
+                            String.class, String.class},
                     convenios.stream()
                             .map(convenio -> new Object[]{
                                     convenio.nome(),
+                                    convenio.exames1Texto(),
                                     convenio.convenios1Texto(),
+                                    convenio.exames2Texto(),
                                     convenio.convenios2Texto()})
                             .toList(),
-                    new int[]{260, 200, 200}));
+                    new int[]{240, 220, 150, 220, 150}));
             abas.setToolTipTextAt(abas.getTabCount() - 1,
                     diferentes + " de " + convenios.size()
                             + " pacientes com convênios diferentes ou sem correspondência "
@@ -2360,7 +2365,7 @@ public final class JanelaComparador extends JFrame {
             rotulos.put(SecaoRelatorio.CONSOLIDADO, "Consolidado");
             rotulos.put(SecaoRelatorio.RESULTADO_FINAL, "Resultado final");
 
-            boolean consolidadoDisponivel = anterior && !fontesConsolidado(resultado).isEmpty();
+            boolean consolidadoDisponivel = !fontesConsolidado(resultado).isEmpty();
             String rotulo = (i + 1) + ". " + comparacaoAtual.rotulo(i)
                     + (resultado.temDiferencas() ? " • com diferenças" : " • sem diferenças");
             opcoes.add(new DialogoExportarRelatorio.OpcaoComparacao(
@@ -2427,12 +2432,10 @@ public final class JanelaComparador extends JFrame {
                     comparacaoAtual.resultados().size() - 1));
             ResultadoComparacao escolhido = comparacaoAtual.resultados().get(indice);
             ConsolidadoNomes consolidado = null;
-            if (comparacaoComResultadoAnterior(escolhido)) {
-                List<FonteNomes> fontes = fontesConsolidado(escolhido);
-                if (!fontes.isEmpty()) {
-                    consolidado = ConsolidadoNomes.consolidar(
-                            fontes.toArray(FonteNomes[]::new));
-                }
+            List<FonteNomes> fontes = fontesConsolidado(escolhido);
+            if (!fontes.isEmpty()) {
+                consolidado = ConsolidadoNomes.consolidar(
+                        fontes.toArray(FonteNomes[]::new));
             }
             Map<SecaoRelatorio, String> rotulos = opcoes.get(indice).rotulosSecoes();
             ExportadorRelatorio.exportar(comparacaoParaExportar(indice),

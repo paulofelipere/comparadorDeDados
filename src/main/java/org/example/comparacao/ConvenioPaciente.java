@@ -12,22 +12,26 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Comparação dos convênios de um paciente.
+ * Comparação dos convênios e exames de um paciente.
  *
  * <p>O nome é exibido uma única vez. A lista inclui os pacientes presentes nos
  * dois arquivos, os que existem em apenas um deles e os que não têm convênio.
- * As listas preservam os valores originais; a comparação usa
+ * As listas preservam os valores originais; a comparação dos convênios usa
  * {@link Convenios#canonico(String)}, portanto {@code SUS CONTRATO} é tratado
  * como equivalente a {@code SUS}.</p>
  */
 public record ConvenioPaciente(
         String nome,
+        List<String> exames1,
         List<String> convenios1,
+        List<String> exames2,
         List<String> convenios2,
         boolean diferentes) {
 
     public ConvenioPaciente {
+        exames1 = List.copyOf(exames1);
         convenios1 = List.copyOf(convenios1);
+        exames2 = List.copyOf(exames2);
         convenios2 = List.copyOf(convenios2);
     }
 
@@ -43,7 +47,9 @@ public record ConvenioPaciente(
         for (NomeIgual igual : resultado.iguais()) {
             linhas.add(new ConvenioPaciente(
                     igual.nome1(),
+                    igual.exames1(),
                     igual.convenios1(),
+                    igual.exames2(),
                     igual.convenios2(),
                     igual.conveniosDiferentes()));
         }
@@ -55,8 +61,16 @@ public record ConvenioPaciente(
         return List.copyOf(linhas);
     }
 
+    public String exames1Texto() {
+        return texto(exames1);
+    }
+
     public String convenios1Texto() {
         return texto(convenios1);
+    }
+
+    public String exames2Texto() {
+        return texto(exames2);
     }
 
     public String convenios2Texto() {
@@ -73,20 +87,24 @@ public record ConvenioPaciente(
                     .add(registro);
         }
         for (List<RegistroNome> grupo : grupos.values()) {
-            List<String> convenios = convenios(grupo);
+            List<String> exames = valores(grupo, RegistroNome::exame);
+            List<String> convenios = valores(grupo, RegistroNome::convenio);
             linhas.add(new ConvenioPaciente(
                     grupo.get(0).original(),
+                    arquivo1 ? exames : List.of(),
                     arquivo1 ? convenios : List.of(),
+                    arquivo1 ? List.of() : exames,
                     arquivo1 ? List.of() : convenios,
                     true));
         }
     }
 
-    private static List<String> convenios(List<RegistroNome> registros) {
+    private static List<String> valores(List<RegistroNome> registros,
+                                        java.util.function.Function<RegistroNome, String> extrator) {
         Set<String> chaves = new HashSet<>();
         List<String> valores = new ArrayList<>();
         for (RegistroNome registro : registros) {
-            String valor = registro.convenio();
+            String valor = extrator.apply(registro);
             if (valor == null || valor.isBlank()) {
                 continue;
             }
@@ -102,3 +120,4 @@ public record ConvenioPaciente(
         return valores.isEmpty() ? "—" : String.join("; ", valores);
     }
 }
+

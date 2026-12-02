@@ -42,7 +42,7 @@ public final class DetectorColuna {
             "COMPANY", "ORGANIZATION", "CIDADE", "CITY", "BAIRRO", "LOGRADOURO",
             "RUA", "ADDRESS", "EMAIL", "TELEFONE", "CELULAR", "CARGO",
             "DEPARTAMENTO", "MATRICULA", "CODIGO", "DOCUMENTO", "CPF", "CNPJ",
-            "EXAME", "PROCEDIMENTO", "MOTHER", "FATHER"
+            "EXAME", "PROCEDIMENTO", "ATIVIDADE", "MOTHER", "FATHER"
     };
 
     private DetectorColuna() {
@@ -89,7 +89,7 @@ public final class DetectorColuna {
 
         int inicioDados = temCabecalho ? 1 : 0;
         int indiceExame = temCabecalho
-                ? encontrarColunaPorTermos(primeira, indice, "EXAME", "PROCEDIMENTO")
+                ? encontrarColunaPorTermos(primeira, indice, "EXAME", "PROCEDIMENTO", "ATIVIDADE")
                 : -1;
         int indiceConvenio = temCabecalho
                 ? encontrarColunaPorTermos(primeira, indice, "CONVENIO", "PLANO", "OPERADORA")
@@ -166,7 +166,7 @@ public final class DetectorColuna {
                 continue;
             }
             String normalizado = NormalizadorNome.normalizar(cabecalho.valor(i));
-            if (normalizado.isEmpty() || normalizado.contains("NASCIMENTO")) {
+            if (normalizado.isEmpty() || normalizado.contains("NASC")) {
                 continue;
             }
             int pontuacao = 0;
@@ -180,7 +180,9 @@ public final class DetectorColuna {
                 if (normalizado.equals("DT") || normalizado.startsWith("DT ")) {
                     pontuacao = Math.max(pontuacao, 90);
                 }
-                if (normalizado.contains("ATENDIMENTO") || normalizado.contains("EXAME")
+                if (normalizado.contains("ENTRADA")) {
+                    pontuacao = 120;
+                } else if (normalizado.contains("ATENDIMENTO") || normalizado.contains("EXAME")
                         || normalizado.contains("REALIZACAO") || normalizado.contains("PROCEDIMENTO")) {
                     pontuacao = 110;
                 }

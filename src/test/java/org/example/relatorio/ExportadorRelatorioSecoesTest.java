@@ -172,8 +172,10 @@ class ExportadorRelatorioSecoesTest {
             Sheet aba = livro.getSheetAt(0);
             Row cabecalho = aba.getRow(0);
             assertEquals("Nome", cabecalho.getCell(0).getStringCellValue());
-            assertTrue(cabecalho.getCell(1).getStringCellValue().startsWith("Convênio — "));
+            assertTrue(cabecalho.getCell(1).getStringCellValue().startsWith("Exames — "));
             assertTrue(cabecalho.getCell(2).getStringCellValue().startsWith("Convênio — "));
+            assertTrue(cabecalho.getCell(3).getStringCellValue().startsWith("Exames — "));
+            assertTrue(cabecalho.getCell(4).getStringCellValue().startsWith("Convênio — "));
             assertEquals(5, aba.getLastRowNum());
 
             boolean encontrouAna = false;
@@ -181,8 +183,10 @@ class ExportadorRelatorioSecoesTest {
                 Row item = aba.getRow(linha);
                 if ("Ana Paula".equals(item.getCell(0).getStringCellValue())) {
                     encontrouAna = true;
-                    assertEquals("SUS", item.getCell(1).getStringCellValue());
+                    assertEquals("HEMOGRAMA", item.getCell(1).getStringCellValue());
                     assertEquals("SUS", item.getCell(2).getStringCellValue());
+                    assertEquals("RX TORAX", item.getCell(3).getStringCellValue());
+                    assertEquals("SUS", item.getCell(4).getStringCellValue());
                 }
             }
             assertTrue(encontrouAna);
@@ -199,6 +203,7 @@ class ExportadorRelatorioSecoesTest {
         String csv = Files.readString(destino, StandardCharsets.UTF_8);
         assertTrue(csv.contains("CONVENIO"));
         assertTrue(csv.contains("Ana Paula"));
+        assertTrue(csv.contains("HEMOGRAMA"));
         assertFalse(csv.contains("IGUAL,"));
         assertFalse(csv.contains("SOMENTE_ARQUIVO"));
     }
@@ -214,6 +219,8 @@ class ExportadorRelatorioSecoesTest {
         assertTrue(html.contains("Convênios"));
         assertTrue(html.contains("Ana Paula"));
         assertTrue(html.contains("Convênio — "));
+        assertTrue(html.contains("Exames — "));
+        assertTrue(html.contains("HEMOGRAMA"));
     }
 
     @Test
@@ -226,6 +233,7 @@ class ExportadorRelatorioSecoesTest {
         String texto = Files.readString(destino, StandardCharsets.UTF_8);
         assertTrue(texto.contains("CONVÊNIOS DOS PACIENTES"));
         assertTrue(texto.contains("Ana Paula"));
+        assertTrue(texto.contains("Exames 1: HEMOGRAMA"));
     }
 
     private static String rgb(XSSFColor cor) {

@@ -40,6 +40,7 @@ O programa foi feito para responder perguntas como:
   categoria), esses dados são agrupados por paciente, comparados e exibidos em colunas.
 - **Conferência de exames**: aba que junta os dois arquivos e informa, por paciente e exame,
   se o procedimento foi confirmado (**Sim/Não**) e o motivo, tolerando nomes de exames semelhantes.
+  A coluna de exame é reconhecida pelos cabeçalhos **Exame**, **Procedimento** ou **Atividade**.
 - **Detecção de nomes parecidos** usando Jaro-Winkler, Levenshtein e similaridade por palavras
   (percentual configurável).
 - **Interface gráfica em janela (Swing)** com seleção/arraste de arquivos, escolha do tipo,
@@ -174,9 +175,10 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
   **Exames diferentes**, **Convênios diferentes**, **Só no resultado anterior**,
   **Só no novo arquivo**, **Semelhantes** e **Duplicados**. O tooltip da aba informa que
   **SUS CONTRATO** foi considerado equivalente a **SUS**.
-- A aba **Consolidado** junta os dados dos três arquivos em uma linha por paciente:
-  **Nome**, **Exames**, **Convênio 1..N** e **Data 1..N**. Cada arquivo tem sua própria
-  coluna de convênio e de data, na ordem dos arquivos (primeiro, segundo e novo); se um
+- A aba **Consolidado** junta os dados dos arquivos comparados em uma linha por paciente
+  (dois arquivos no modo normal ou três no modo congelado): **Nome**, **Exames**,
+  **Convênio 1..N** e **Data 1..N**. Cada arquivo tem sua própria coluna de convênio e de
+  data, na ordem dos arquivos (primeiro, segundo e, no modo congelado, novo); se um
   arquivo tiver mais de um convênio/data para o paciente, os valores são separados por `;`.
   Datas equivalentes em formatos diferentes (`19/10/2026` e `10/19/26`) são normalizadas
   para `dd/MM/yyyy`, mas continuam aparecendo na coluna de cada arquivo. A coluna **Data**
@@ -209,7 +211,9 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
   não gera falsas diferenças em todos os registros. O rodapé avisa quais campos ficaram fora da
   comparação e a aba de conferência aparece como **indisponível** quando não há exames.
 
-![Dados consolidados dos três arquivos](docs/interface-consolidado.png)
+![Dados consolidados dos arquivos comparados](docs/interface-consolidado.png)
+
+![Consolidado com dois arquivos](docs/interface-consolidado-2.png)
 
 ### Conferência de exames
 
@@ -278,21 +282,25 @@ A comparação de exames usa um algoritmo próprio (limiar padrão de **80%**, a
 
 ### Convênios dos pacientes
 
-A aba **Convênios** mostra o nome do paciente uma única vez e o convênio de cada arquivo,
-lado a lado. Também entram na lista os pacientes que existem em apenas um dos arquivos e os
-que não têm convênio.
+A aba **Convênios** mostra o nome do paciente uma única vez e, lado a lado, os exames e os
+convênios de cada arquivo. Também entram na lista os pacientes que existem em apenas um dos
+arquivos e os que não têm convênio.
 
-| Nome | Convênio — arquivo 1 | Convênio — arquivo 2 |
-|---|---|---|
-| Ana Paula | SUS | SUS CONTRATO |
-| Bruno Lima | DX | — |
-| Renata Cardoso | — | UNIMED |
-| Carla Souza | — | — |
+| Nome | Exames — arquivo 1 | Convênio — arquivo 1 | Exames — arquivo 2 | Convênio — arquivo 2 |
+|---|---|---|---|---|
+| Ana Paula | HEMOGRAMA COMPLETO | SUS | HEMOGRAMA COMPLETO | SUS CONTRATO |
+| Bruno Lima | RX TORAX | DX | RX TORAX | SUS |
+| Renata Cardoso | — | — | TOMOGRAFIA | UNIMED |
+| Carla Souza | MAMOGRAFIA; USG | — | — | — |
 
-- A comparação ignora a ordem dos convênios e usa a mesma normalização do restante do programa:
+![Aba Convênios com exames e convênios de cada arquivo](docs/interface-convenios.png)
+
+- A comparação dos convênios ignora a ordem e usa a mesma normalização do restante do programa:
   **SUS CONTRATO** é equivalente a **SUS**.
+- Os exames também aparecem dos dois lados; vários exames do mesmo paciente são separados por
+  `;` na mesma célula.
 - Pacientes que só existem em um arquivo aparecem com `—` no lado em que não estão.
-  Pacientes sem convênio também aparecem, com `—` nas duas colunas.
+  Pacientes sem convênio também aparecem, com `—` nas colunas de convênio.
 - A aba só é exibida quando os dois arquivos possuem coluna de convênio.
 - A contagem da aba mostra quantos pacientes foram listados; o tooltip informa quantos têm
   convênios diferentes ou não têm correspondência no outro arquivo.
@@ -461,7 +469,7 @@ O arquivo `.xlsx` reproduz as abas exportáveis da janela, cada uma em uma plani
 | **Resumo** | Totais por comparação (iguais, exclusivos, semelhantes, duplicados) e arquivos comparados. |
 | **Nomes iguais** | Nomes presentes nos dois arquivos, exames, convênios, situação e data. |
 | **Conferência de exames** | Resultado da conferência: nome, exame, feito, motivo e data. |
-| **Convênios** | Nome do paciente e convênios de cada arquivo, incluindo exclusivos e sem convênio. |
+| **Convênios** | Nome do paciente, exames e convênios de cada arquivo, incluindo exclusivos e sem convênio. |
 | **Somente no arquivo 1** | Registros exclusivos do primeiro arquivo. |
 | **Somente no arquivo 2** | Registros exclusivos do segundo arquivo. |
 | **Nomes semelhantes** | Pares de nomes parecidos, com similaridade e data. |
@@ -603,14 +611,16 @@ O filtro ignora acentos, maiúsculas/minúsculas e pontuação: `torax` encontra
 
 ### Coluna de data
 
-Quando o arquivo tem uma coluna de data — cabeçalhos como `Data`, `Data do exame`,
-`Data do atendimento` ou `Dt` —, ela aparece na **última coluna** de todas as abas de resultado:
+Quando o arquivo tem uma coluna de data — cabeçalhos como `Data`, `Data de Entrada`,
+`Data do exame`, `Data do atendimento` ou `Dt` —, ela aparece na **última coluna** de todas
+as abas de resultado:
 
 - **Somente no arquivo 1/2** e **Nomes duplicados**: mostram a data do próprio registro.
 - **Nomes iguais**, **Nomes semelhantes** e **Conferência de exames**: mostram as datas dos dois lados;
   quando são diferentes, aparecem separadas por ` / ` (por exemplo,
   `16/10/2026 / 18/10/2026`).
-- `Data de nascimento` e outras datas cadastrais são ignoradas na detecção automática.
+- `Data de nascimento`, `DATANASC` e outras datas cadastrais são ignoradas na detecção
+  automática. Quando existem `Data de Entrada` e `Data de Saída`, a **Data de Entrada** é usada.
 - Se o arquivo não tiver data, a coluna mostra `—`.
 - A exportação **XLSX** e o **HTML** recebem a coluna **Data**, e o **CSV** recebe a última coluna `data`.
 

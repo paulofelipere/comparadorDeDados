@@ -35,7 +35,9 @@ class ConvenioPacienteTest {
                 .findFirst()
                 .orElseThrow();
         assertFalse(ana.diferentes());
+        assertEquals("HEMOGRAMA", ana.exames1Texto());
         assertEquals("SUS", ana.convenios1Texto());
+        assertEquals("HEMOGRAMA", ana.exames2Texto());
         assertEquals("SUS CONTRATO", ana.convenios2Texto());
 
         ConvenioPaciente bruno = convenios.stream()
@@ -43,7 +45,9 @@ class ConvenioPacienteTest {
                 .findFirst()
                 .orElseThrow();
         assertTrue(bruno.diferentes());
+        assertEquals("RX TORAX", bruno.exames1Texto());
         assertEquals("DX", bruno.convenios1Texto());
+        assertEquals("RX TORAX", bruno.exames2Texto());
         assertEquals("SUS", bruno.convenios2Texto());
     }
 
@@ -83,22 +87,30 @@ class ConvenioPacienteTest {
 
         ConvenioPaciente bruno = buscar(convenios, "Bruno Lima");
         assertTrue(bruno.diferentes());
+        assertEquals("RX TORAX", bruno.exames1Texto());
         assertEquals("—", bruno.convenios1Texto());
+        assertEquals("—", bruno.exames2Texto());
         assertEquals("—", bruno.convenios2Texto());
 
         ConvenioPaciente carla = buscar(convenios, "Carla Souza");
         assertTrue(carla.diferentes());
+        assertEquals("MAMOGRAFIA; USG", carla.exames1Texto());
         assertEquals("DX; SUS", carla.convenios1Texto());
+        assertEquals("—", carla.exames2Texto());
         assertEquals("—", carla.convenios2Texto());
 
         ConvenioPaciente diego = buscar(convenios, "Diego Alves");
         assertTrue(diego.diferentes());
+        assertEquals("—", diego.exames1Texto());
         assertEquals("—", diego.convenios1Texto());
+        assertEquals("RX", diego.exames2Texto());
         assertEquals("—", diego.convenios2Texto());
 
         ConvenioPaciente renata = buscar(convenios, "Renata Cardoso");
         assertTrue(renata.diferentes());
+        assertEquals("—", renata.exames1Texto());
         assertEquals("—", renata.convenios1Texto());
+        assertEquals("TC", renata.exames2Texto());
         assertEquals("UNIMED", renata.convenios2Texto());
     }
 

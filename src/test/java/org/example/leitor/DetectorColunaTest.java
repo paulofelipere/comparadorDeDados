@@ -85,6 +85,33 @@ class DetectorColunaTest {
     }
 
     @Test
+    void reconheceAtividadeComoColunaDeExame() {
+        FonteNomes fonte = DetectorColuna.detectar(tabela(
+                "Paciente;Atividade;Convenio;Data",
+                "Ana Paula;ELETROCARDIOGRAMA;SUS;15/11/2026",
+                "Bruno Carvalho;HOLTER 24 HORAS;DX;16/11/2026"), null, false, ARQUIVO,
+                TipoArquivo.CSV);
+
+        assertEquals(2, fonte.totalRegistros());
+        assertEquals("Ana Paula", fonte.registros().get(0).original());
+        assertEquals("ELETROCARDIOGRAMA", fonte.registros().get(0).exame());
+        assertEquals("SUS", fonte.registros().get(0).convenio());
+        assertEquals("HOLTER 24 HORAS", fonte.registros().get(1).exame());
+    }
+
+    @Test
+    void prefereDataDeEntradaEDescartaDataDeNascimento() {
+        FonteNomes fonte = DetectorColuna.detectar(tabela(
+                "Nome;Data Saída;Data Entrada;DATANASC",
+                "Ana Paula;20/11/2026;15/11/2026;01/01/1990",
+                "Bruno Carvalho;21/11/2026;16/11/2026;02/02/1985"), null, false, ARQUIVO,
+                TipoArquivo.CSV);
+
+        assertEquals("15/11/2026", fonte.registros().get(0).data());
+        assertEquals("16/11/2026", fonte.registros().get(1).data());
+    }
+
+    @Test
     void detectaDataDoAtendimento() {
         FonteNomes fonte = DetectorColuna.detectar(tabela(
                 "Paciente;Exame;Convenio;Data",

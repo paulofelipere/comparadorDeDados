@@ -222,7 +222,9 @@ public final class ExportadorRelatorio {
             } else {
                 for (ConvenioPaciente convenio : convenios) {
                     saida.println("  " + convenio.nome());
+                    saida.println("    Exames 1: " + convenio.exames1Texto());
                     saida.println("    Convênio 1: " + convenio.convenios1Texto());
+                    saida.println("    Exames 2: " + convenio.exames2Texto());
                     saida.println("    Convênio 2: " + convenio.convenios2Texto());
                 }
             }
@@ -282,9 +284,9 @@ public final class ExportadorRelatorio {
                         for (ConvenioPaciente convenio : ConvenioPaciente.comparar(resultado)) {
                             registrar(impressora, "CONVENIO",
                                     nomeArquivo1, aba1, convenio.nome(), "",
-                                    "", convenio.convenios1Texto(),
+                                    convenio.exames1Texto(), convenio.convenios1Texto(),
                                     nomeArquivo2, aba2, convenio.nome(), "",
-                                    "", convenio.convenios2Texto(), "", "");
+                                    convenio.exames2Texto(), convenio.convenios2Texto(), "", "");
                         }
                     }
                     if (secoes.contains(SecaoRelatorio.SEMELHANTES)) {
@@ -618,8 +620,9 @@ public final class ExportadorRelatorio {
             nome2 = nomeFonteColuna(comparacao.resultados().get(0).origem2());
         }
         Sheet aba = iniciarAba(livro, "Convênios", cabecalho,
-                comRotulo(multipla, "Nome", "Convênio — " + nome1, "Convênio — " + nome2),
-                comRotulo(multipla, 32, 24, 24));
+                comRotulo(multipla, "Nome", "Exames — " + nome1, "Convênio — " + nome1,
+                        "Exames — " + nome2, "Convênio — " + nome2),
+                comRotulo(multipla, 32, 28, 20, 28, 20));
         int linha = 1;
         for (int i = 0; i < comparacao.resultados().size(); i++) {
             ResultadoComparacao resultado = comparacao.resultados().get(i);
@@ -627,7 +630,9 @@ public final class ExportadorRelatorio {
                 Row item = novaLinha(aba, linha++, multipla, comparacao.rotulo(i));
                 int c = inicio(multipla);
                 item.createCell(c++).setCellValue(convenio.nome());
+                item.createCell(c++).setCellValue(convenio.exames1Texto());
                 item.createCell(c++).setCellValue(convenio.convenios1Texto());
+                item.createCell(c++).setCellValue(convenio.exames2Texto());
                 item.createCell(c).setCellValue(convenio.convenios2Texto());
             }
         }
@@ -1381,12 +1386,16 @@ public final class ExportadorRelatorio {
                                 + "um dos arquivos não possui coluna de convênio.")
                         .append("</p>");
             } else {
-                html.append("<table><tr><th>Nome</th><th>Convênio — ")
+                html.append("<table><tr><th>Nome</th><th>Exames — ")
                         .append(escapar(nome1)).append("</th><th>Convênio — ")
+                        .append(escapar(nome1)).append("</th><th>Exames — ")
+                        .append(escapar(nome2)).append("</th><th>Convênio — ")
                         .append(escapar(nome2)).append("</th></tr>");
                 for (ConvenioPaciente convenio : convenios) {
                     html.append("<tr><td>").append(escapar(convenio.nome()))
+                            .append("</td><td>").append(escapar(convenio.exames1Texto()))
                             .append("</td><td>").append(escapar(convenio.convenios1Texto()))
+                            .append("</td><td>").append(escapar(convenio.exames2Texto()))
                             .append("</td><td>").append(escapar(convenio.convenios2Texto()))
                             .append("</td></tr>");
                 }
