@@ -86,7 +86,6 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Insets;
 import java.awt.Rectangle;
@@ -202,8 +201,6 @@ public final class JanelaComparador extends JFrame {
 
     private final JLabel rotuloDetalhes = new JLabel("As colunas de nomes são detectadas automaticamente.");
     private final JLabel rotuloStatus = new JLabel("Pronto.");
-    private final JLabel[] valoresResumo = new JLabel[8];
-    private final JLabel[] titulosResumo = new JLabel[8];
     private final JProgressBar progresso = new JProgressBar();
     private final JTabbedPane abas = new JTabbedPane();
     private final JComboBox<String> comboAbasResultado = new JComboBox<>();
@@ -620,22 +617,6 @@ public final class JanelaComparador extends JFrame {
         cabecalho.add(painelSeletorAba);
         cabecalho.add(Box.createVerticalStrut(8));
 
-        JPanel cartoes = new JPanel(new GridLayout(1, 8, 8, 0));
-        cartoes.setOpaque(false);
-        String[] titulos = {
-                "Iguais", "Grafia diferente", "Dados diferentes", "Só no arq. 1",
-                "Só no arq. 2", "Semelhantes", "Duplic. 1", "Duplic. 2"
-        };
-        for (int i = 0; i < valoresResumo.length; i++) {
-            valoresResumo[i] = new JLabel("—");
-            titulosResumo[i] = new JLabel(titulos[i]);
-            cartoes.add(criarCartao(titulosResumo[i], valoresResumo[i]));
-        }
-        cartoes.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cartoes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
-        cabecalho.add(Box.createVerticalStrut(10));
-        cabecalho.add(cartoes);
-
         rotuloDetalhes.setFont(rotuloDetalhes.getFont().deriveFont(11f));
         rotuloDetalhes.setForeground(TEXTO_SUAVE);
         rotuloDetalhes.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -650,21 +631,6 @@ public final class JanelaComparador extends JFrame {
         cabecalho.add(progresso);
 
         return cabecalho;
-    }
-
-    private JPanel criarCartao(JLabel rotulo, JLabel valor) {
-        JPanel cartao = new JPanel(new BorderLayout(0, 2));
-        cartao.setBackground(Color.WHITE);
-        cartao.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDA),
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
-        valor.setFont(valor.getFont().deriveFont(Font.BOLD, 20f));
-        valor.setHorizontalAlignment(SwingConstants.LEFT);
-        rotulo.setFont(rotulo.getFont().deriveFont(11f));
-        rotulo.setForeground(TEXTO_SUAVE);
-        cartao.add(valor, BorderLayout.NORTH);
-        cartao.add(rotulo, BorderLayout.SOUTH);
-        return cartao;
     }
 
     private JPanel criarPainelInstrucoes() {
@@ -706,7 +672,7 @@ public final class JanelaComparador extends JFrame {
         rotuloStatus.setForeground(TEXTO_SUAVE);
         barra.add(rotuloStatus, BorderLayout.WEST);
 
-        JLabel versao = new JLabel("v1.3 • Java " + System.getProperty("java.version"));
+        JLabel versao = new JLabel("v1.5 • Java " + System.getProperty("java.version"));
         versao.setFont(versao.getFont().deriveFont(10f));
         versao.setForeground(TEXTO_SUAVE);
         barra.add(versao, BorderLayout.EAST);
@@ -1452,16 +1418,6 @@ public final class JanelaComparador extends JFrame {
     private void exibirResultado(ResultadoComparacao resultado) {
         resultadoAtual = resultado;
         boolean anterior = comparacaoComResultadoAnterior(resultado);
-        atualizarTitulosResumo(anterior, resultado);
-
-        valoresResumo[0].setText(String.valueOf(resultado.quantidadeIguais()));
-        valoresResumo[1].setText(String.valueOf(resultado.quantidadeIguaisComGrafiaDiferente()));
-        valoresResumo[2].setText(String.valueOf(resultado.quantidadeDadosDiferentes()));
-        valoresResumo[3].setText(String.valueOf(resultado.somente1().size()));
-        valoresResumo[4].setText(String.valueOf(resultado.somente2().size()));
-        valoresResumo[5].setText(String.valueOf(resultado.semelhantes().size()));
-        valoresResumo[6].setText(String.valueOf(resultado.duplicados1().size()));
-        valoresResumo[7].setText(String.valueOf(resultado.duplicados2().size()));
 
         if (anterior) {
             rotuloDetalhes.setText("Resultado anterior (congelado): "
@@ -1493,61 +1449,6 @@ public final class JanelaComparador extends JFrame {
     /** O resultado selecionado compara o novo arquivo com a base congelada? */
     private boolean comparacaoComResultadoAnterior(ResultadoComparacao resultado) {
         return baseCongelada != null && resultado.origem1() == baseCongelada;
-    }
-
-    private void atualizarTitulosResumo(boolean anterior, ResultadoComparacao resultado) {
-        boolean compararExames = resultado.examesComparaveis();
-        boolean compararConvenios = resultado.conveniosComparaveis();
-        String nome1 = nomeArquivoCurto(resultado.origem1());
-        String nome2 = nomeArquivoCurto(resultado.origem2());
-
-        titulosResumo[0].setText(anterior ? "Nomes iguais" : "Iguais");
-        titulosResumo[1].setText("Grafia diferente");
-        if (!anterior) {
-            titulosResumo[2].setText("Dados diferentes");
-        } else if (compararExames && compararConvenios) {
-            titulosResumo[2].setText("Exames/conv. dif.");
-        } else if (compararExames) {
-            titulosResumo[2].setText("Exames dif.");
-        } else if (compararConvenios) {
-            titulosResumo[2].setText("Convênios dif.");
-        } else {
-            titulosResumo[2].setText("Dados diferentes");
-        }
-        titulosResumo[3].setText(anterior ? "Só no anterior" : "Só em " + nome1);
-        titulosResumo[4].setText(anterior ? "Só no novo" : "Só em " + nome2);
-        titulosResumo[5].setText("Semelhantes");
-        titulosResumo[6].setText(anterior ? "Duplic. anterior" : "Duplic. 1");
-        titulosResumo[7].setText(anterior ? "Duplic. novo" : "Duplic. 2");
-
-        if (!anterior) {
-            titulosResumo[2].setToolTipText(null);
-        } else if (compararExames && compararConvenios) {
-            titulosResumo[2].setToolTipText(
-                    "Nomes iguais com exames e/ou convênios diferentes.");
-        } else if (compararExames) {
-            titulosResumo[2].setToolTipText("Nomes iguais com exames diferentes. "
-                    + "Convênios não comparados: um dos arquivos não possui convênios.");
-        } else if (compararConvenios) {
-            titulosResumo[2].setToolTipText("Nomes iguais com convênios diferentes. "
-                    + "Exames não comparados: um dos arquivos não possui exames.");
-        } else {
-            titulosResumo[2].setToolTipText("Um dos arquivos não possui exames nem convênios.");
-        }
-        titulosResumo[3].setToolTipText(anterior
-                ? "Registros que estão no resultado anterior e não estão no novo arquivo."
-                : "Registros que estão em "
-                + resultado.origem1().arquivo().getFileName() + " e não estão no outro arquivo.");
-        titulosResumo[4].setToolTipText(anterior
-                ? "Registros que estão no novo arquivo e não estavam no resultado anterior."
-                : "Registros que estão em "
-                + resultado.origem2().arquivo().getFileName() + " e não estão no outro arquivo.");
-        titulosResumo[6].setToolTipText(anterior
-                ? "Registros repetidos no resultado anterior."
-                : null);
-        titulosResumo[7].setToolTipText(anterior
-                ? "Registros repetidos no novo arquivo."
-                : null);
     }
 
     private static String nomeArquivo(FonteNomes fonte) {
@@ -2627,9 +2528,6 @@ public final class JanelaComparador extends JFrame {
         if (menuExportar != null) {
             menuExportar.setEnabled(false);
         }
-        for (JLabel valor : valoresResumo) {
-            valor.setText("—");
-        }
         rotuloDetalhes.setText("As colunas de nomes são detectadas automaticamente.");
         rotuloDetalhes.setToolTipText(null);
         abas.removeAll();
@@ -2682,7 +2580,7 @@ public final class JanelaComparador extends JFrame {
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        JLabel titulo = new JLabel("Comparador de Nomes v1.3");
+        JLabel titulo = new JLabel("Comparador de Dados v1.5");
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 15f));
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 

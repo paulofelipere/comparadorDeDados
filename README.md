@@ -43,7 +43,7 @@ O programa foi feito para responder perguntas como:
 - **Detecção de nomes parecidos** usando Jaro-Winkler, Levenshtein e similaridade por palavras
   (percentual configurável).
 - **Interface gráfica em janela (Swing)** com seleção/arraste de arquivos, escolha do tipo,
-  cartões de resumo, abas por categoria e exportação do relatório.
+  abas por categoria e exportação do relatório.
 - **Relatório no terminal** e exportação para **XLSX** (uma planilha por aba), **CSV**, **HTML** ou **TXT**.
 - **Códigos de saída** para uso em scripts/CI.
 - **Arquivos de exemplo** gerados com um comando.
@@ -103,7 +103,7 @@ A janela permite:
 - detectar as colunas de nomes automaticamente ou informar a coluna por nome/número;
 - escolher o delimitador/codificação dos CSVs;
 - ligar/desligar a busca por nomes parecidos e ajustar o limiar de similaridade;
-- ver o resumo em cartões (iguais, grafia diferente, exclusivos, semelhantes e duplicados);
+- ver as contagens nas abas de resultado;
 - revisar os detalhes nas abas **Nomes iguais**, **Conferência de exames**, **Convênios**,
   **Só em <arquivo>**, **Nomes semelhantes** e **Nomes duplicados**, com ordenação pelas
   colunas. Os títulos das colunas usam o nome do arquivo no lugar de **Arquivo 1/2** e
@@ -193,9 +193,8 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
 - A aba **Resultado final** mostra o fechamento: **Conciliados**, **Divergentes**,
   **Só no anterior**, **Só no novo**, **Semelhantes** e **Duplicados**, além da lista de
   pendências. Nela, **SUS CONTRATO** é tratado como equivalente a **SUS**.
-- Os cartões de resumo passam a usar os nomes **Nomes iguais**, **Só no anterior** e
-  **Só no novo**, deixando claro o que pertence ao resultado congelado e o que veio do novo
-  arquivo.
+- As abas de resultado mostram a quantidade de registros de cada categoria no próprio título,
+  deixando claro o que pertence ao resultado congelado e o que veio do novo arquivo.
 - As abas usam **Só no Resultado anterior** e **Só no <nome do arquivo>**. O nome do
   arquivo é abreviado com `…` quando necessário, e o nome completo aparece no tooltip.
 - É possível adicionar outros arquivos; cada um é comparado com a mesma base e as comparações
@@ -565,7 +564,7 @@ Quando **Comparar todas as abas (XLSX)** está marcado, o resultado mostra:
 
 - um seletor **Comparação** com cada par de abas (e, quando há arquivos adicionais, cada par de
   arquivos), indicando quais têm diferenças;
-- os cartões e as abas de detalhe referentes à aba selecionada;
+- as abas de detalhe referentes à aba selecionada;
 - botões de anterior/próximo para navegar entre os resultados das abas;
 - no rodapé, o total de abas comparadas e quantas têm diferenças.
 
