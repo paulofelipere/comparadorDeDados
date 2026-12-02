@@ -185,11 +185,17 @@ public final class JanelaComparador extends JFrame {
     private final JButton botaoExportar = new JButton("Exportar relatório...");
     private final JButton botaoAdicionar = new JButton("Adicionar arquivo...");
     private final JButton botaoCongelar = new JButton("Congelar resultado");
-    private final JButton botaoCompararCongelado = new JButton("Comparar novo arquivo...");
+    private final JButton botaoCompararCongelado = new JButton("Escolher novo arquivo...");
     private final JButton botaoDescongelar = new JButton("Descongelar");
     private final JButton botaoRemoverComparacao = new JButton("Remover comparação");
     private final JLabel rotuloCongelado = new JLabel();
     private final JPanel painelCongelado = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+    private final JButton botaoCompararNovo = new JButton("Comparar");
+    private final JTextField campoNovoArquivo = new JTextField();
+    private final JComboBox<String> comboAbaNovo = new JComboBox<>();
+    private final JPanel painelNovoArquivo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+    private Path novoArquivoSelecionado;
+    private TipoArquivo tipoNovoArquivo;
     private final JButton botaoRemoverAdicional = new JButton("Remover");
     private final JToggleButton botaoOpcoesAvancadas = new JToggleButton("Opções avançadas");
     private final JButton botaoPadroes = new JButton("Restaurar padrões");
@@ -325,9 +331,12 @@ public final class JanelaComparador extends JFrame {
         botaoCongelar.setToolTipText("Congela a união dos registros comparados para servir de base "
                 + "aos próximos arquivos.");
         botaoCongelar.addActionListener(evento -> congelarResultado());
-        botaoCompararCongelado.setToolTipText("Escolhe um novo arquivo (primeira aba) e compara "
-                + "com o resultado congelado.");
-        botaoCompararCongelado.addActionListener(evento -> compararNovoComCongelado());
+        botaoCompararCongelado.setToolTipText("Escolhe o novo arquivo; depois selecione a aba "
+                + "e clique em Comparar.");
+        botaoCompararCongelado.addActionListener(evento -> escolherNovoArquivoCongelado());
+        botaoCompararNovo.setEnabled(false);
+        botaoCompararNovo.setToolTipText("Compara o novo arquivo selecionado com o resultado congelado.");
+        botaoCompararNovo.addActionListener(evento -> compararNovoComCongelado());
         botaoDescongelar.setToolTipText("Descarta a base congelada.");
         botaoDescongelar.addActionListener(evento -> descongelar());
         botaoRemoverComparacao.setEnabled(false);
@@ -388,7 +397,11 @@ public final class JanelaComparador extends JFrame {
         painel.add(criarFormulario(), BorderLayout.CENTER);
         JPanel sul = new JPanel(new BorderLayout(0, 4));
         sul.add(criarLinhaBotoes(), BorderLayout.NORTH);
-        sul.add(criarPainelCongelado(), BorderLayout.SOUTH);
+        JPanel congelado = new JPanel(new BorderLayout(0, 2));
+        congelado.setOpaque(false);
+        congelado.add(criarPainelCongelado(), BorderLayout.NORTH);
+        congelado.add(criarPainelNovoArquivo(), BorderLayout.SOUTH);
+        sul.add(congelado, BorderLayout.SOUTH);
         painel.add(sul, BorderLayout.SOUTH);
         return painel;
     }
@@ -402,6 +415,22 @@ public final class JanelaComparador extends JFrame {
         painelCongelado.add(botaoDescongelar);
         painelCongelado.add(botaoRemoverComparacao);
         return painelCongelado;
+    }
+
+    private JPanel criarPainelNovoArquivo() {
+        painelNovoArquivo.setOpaque(false);
+        painelNovoArquivo.setVisible(false);
+        campoNovoArquivo.setEditable(false);
+        campoNovoArquivo.setColumns(28);
+        campoNovoArquivo.setToolTipText("Arquivo que será comparado com o resultado congelado.");
+        comboAbaNovo.setPreferredSize(new Dimension(180, comboAbaNovo.getPreferredSize().height));
+        comboAbaNovo.setToolTipText("Aba do novo arquivo que será comparada com o resultado anterior.");
+        painelNovoArquivo.add(new JLabel("Novo arquivo:"));
+        painelNovoArquivo.add(campoNovoArquivo);
+        painelNovoArquivo.add(new JLabel("Aba:"));
+        painelNovoArquivo.add(comboAbaNovo);
+        painelNovoArquivo.add(botaoCompararNovo);
+        return painelNovoArquivo;
     }
 
     private JPanel criarFormulario() {
@@ -987,9 +1016,10 @@ public final class JanelaComparador extends JFrame {
             rotulosCongelados.add("Congelado — " + rotuloOrigem(resultado.origem1())
                     + " x " + rotuloOrigem(resultado.origem2()));
         }
+        limparNovoArquivoCongelado();
         atualizarPainelCongelado();
         rotuloStatus.setText("Resultado anterior congelado: " + baseCongelada.totalRegistros()
-                + " registro(s). Use \"Comparar novo arquivo...\" para conferir outro arquivo.");
+                + " registro(s). Escolha um novo arquivo e a aba para conferir outro arquivo.");
     }
 
     private void descongelar() {
@@ -998,6 +1028,7 @@ public final class JanelaComparador extends JFrame {
         rotulosCongelados = new ArrayList<>();
         avisosCongelados = new ArrayList<>();
         exibindoCongelado = false;
+        limparNovoArquivoCongelado();
         atualizarPainelCongelado();
         rotuloStatus.setText("Resultado congelado removido.");
     }
@@ -1014,6 +1045,11 @@ public final class JanelaComparador extends JFrame {
             botaoCompararCongelado.setEnabled(false);
             botaoDescongelar.setEnabled(false);
         }
+        boolean temNovo = ativo && novoArquivoSelecionado != null;
+        painelNovoArquivo.setVisible(temNovo);
+        botaoCompararNovo.setEnabled(temNovo && trabalhoAtual == null);
+        comboAbaNovo.setEnabled(temNovo && tipoNovoArquivo == TipoArquivo.XLSX
+                && comboAbaNovo.getItemCount() > 0 && trabalhoAtual == null);
         botaoRemoverComparacao.setEnabled(ativo && exibindoCongelado
                 && comparacaoAtual != null && !comparacaoAtual.resultados().isEmpty());
         if (painelCongelado.getParent() != null) {
@@ -1087,14 +1123,14 @@ public final class JanelaComparador extends JFrame {
         rotuloStatus.setText("Comparação removida. " + resultados.size() + " restante(s).");
     }
 
-    private void compararNovoComCongelado() {
+    private void escolherNovoArquivoCongelado() {
         if (baseCongelada == null) {
             aviso("Congele um resultado antes de comparar um novo arquivo.");
             return;
         }
 
         JFileChooser seletor = new JFileChooser();
-        seletor.setDialogTitle("Comparar novo arquivo com o resultado anterior");
+        seletor.setDialogTitle("Escolher novo arquivo para comparar com o resultado anterior");
         if (ultimoDiretorio != null) {
             seletor.setCurrentDirectory(ultimoDiretorio.toFile());
         }
@@ -1114,10 +1150,99 @@ public final class JanelaComparador extends JFrame {
             return;
         }
         ultimoDiretorio = novo.toAbsolutePath().getParent();
-        iniciarComparacaoCongelada(novo, tipo);
+        novoArquivoSelecionado = novo;
+        tipoNovoArquivo = tipo;
+        campoNovoArquivo.setText(novo.getFileName().toString());
+        campoNovoArquivo.setToolTipText(novo.toAbsolutePath().toString());
+        preencherAbaNovo(novo, tipo);
+        painelNovoArquivo.setVisible(true);
+        botaoCompararNovo.setEnabled(true);
+        if (painelNovoArquivo.getParent() != null) {
+            painelNovoArquivo.getParent().revalidate();
+            painelNovoArquivo.getParent().repaint();
+        }
+        rotuloStatus.setText("Novo arquivo selecionado. Escolha a aba e clique em Comparar.");
     }
 
-    private void iniciarComparacaoCongelada(Path novo, TipoArquivo tipo) {
+    private void preencherAbaNovo(Path novo, TipoArquivo tipo) {
+        comboAbaNovo.removeAllItems();
+        if (tipo == TipoArquivo.CSV) {
+            comboAbaNovo.addItem("—");
+            comboAbaNovo.setEnabled(false);
+            return;
+        }
+        try {
+            List<String> abas = LeitorXlsx.listarAbas(novo);
+            for (String aba : abas) {
+                comboAbaNovo.addItem(aba);
+            }
+            comboAbaNovo.setEnabled(!abas.isEmpty());
+            String emUso = abaEmUso(novo);
+            if (emUso != null && abas.contains(emUso)) {
+                comboAbaNovo.setSelectedItem(emUso);
+            } else if (!abas.isEmpty()) {
+                comboAbaNovo.setSelectedIndex(0);
+            }
+        } catch (LeituraException e) {
+            comboAbaNovo.addItem("—");
+            comboAbaNovo.setEnabled(false);
+            aviso("Não foi possível listar as abas do novo arquivo:\n" + e.getMessage());
+        }
+    }
+
+    private void compararNovoComCongelado() {
+        if (baseCongelada == null) {
+            aviso("Congele um resultado antes de comparar um novo arquivo.");
+            return;
+        }
+        if (novoArquivoSelecionado == null || tipoNovoArquivo == null) {
+            aviso("Escolha um novo arquivo primeiro.");
+            return;
+        }
+        String aba = null;
+        if (tipoNovoArquivo == TipoArquivo.XLSX) {
+            Object selecionada = comboAbaNovo.getSelectedItem();
+            if (selecionada != null && !"—".equals(selecionada)
+                    && !selecionada.toString().isBlank()) {
+                aba = selecionada.toString();
+            }
+        }
+        iniciarComparacaoCongelada(novoArquivoSelecionado, tipoNovoArquivo, aba);
+    }
+
+    private void limparNovoArquivoCongelado() {
+        novoArquivoSelecionado = null;
+        tipoNovoArquivo = null;
+        campoNovoArquivo.setText("");
+        campoNovoArquivo.setToolTipText(null);
+        comboAbaNovo.removeAllItems();
+        comboAbaNovo.setEnabled(false);
+        botaoCompararNovo.setEnabled(false);
+        painelNovoArquivo.setVisible(false);
+    }
+
+    /**
+     * Aba que já está em uso para este arquivo em uma comparação congelada.
+     * Enquanto o arquivo estiver em uso, a escolha permanece fixa.
+     */
+    private String abaEmUso(Path arquivo) {
+        Path alvo = arquivo.toAbsolutePath().normalize();
+        for (ResultadoComparacao resultado : resultadosCongelados) {
+            FonteNomes fonte = resultado.origem2();
+            if (fonte == null || fonte.arquivo() == null) {
+                continue;
+            }
+            if (!fonte.arquivo().toAbsolutePath().normalize().equals(alvo)) {
+                continue;
+            }
+            if (fonte.aba() != null && !fonte.aba().isBlank()) {
+                return fonte.aba();
+            }
+        }
+        return null;
+    }
+
+    private void iniciarComparacaoCongelada(Path novo, TipoArquivo tipo, String aba) {
         if (baseCongelada == null) {
             return;
         }
@@ -1125,16 +1250,20 @@ public final class JanelaComparador extends JFrame {
         final List<ResultadoComparacao> resultadosBase = new ArrayList<>(resultadosCongelados);
         final List<String> rotulosBase = new ArrayList<>(rotulosCongelados);
         final List<String> avisosBase = new ArrayList<>(avisosCongelados);
+        String descricaoNovo = novo.getFileName()
+                + (aba == null || aba.isBlank() ? "" : " [" + aba + "]");
 
         limparResultado();
         botaoComparar.setEnabled(false);
         botaoCompararCongelado.setEnabled(false);
         botaoDescongelar.setEnabled(false);
+        botaoCompararNovo.setEnabled(false);
+        comboAbaNovo.setEnabled(false);
         botaoExportar.setEnabled(false);
         if (menuExportar != null) {
             menuExportar.setEnabled(false);
         }
-        rotuloDetalhes.setText("Comparando o novo arquivo com o resultado anterior...");
+        rotuloDetalhes.setText("Comparando " + descricaoNovo + " com o resultado anterior...");
         rotuloStatus.setText("Processando...");
         progresso.setVisible(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -1142,7 +1271,7 @@ public final class JanelaComparador extends JFrame {
         trabalhoAtual = new SwingWorker<>() {
             @Override
             protected ComparacaoMultipla doInBackground() {
-                FonteNomes fonte = lerFonte(novo, tipo);
+                FonteNomes fonte = lerFonte(novo, tipo, aba);
                 ResultadoComparacao resultado = new ComparadorNomes(
                         ((Number) spinnerLimiar.getValue()).doubleValue(),
                         checkSimilaridade.isSelected()).comparar(base, fonte);
@@ -1150,7 +1279,7 @@ public final class JanelaComparador extends JFrame {
                 List<ResultadoComparacao> resultados = new ArrayList<>(resultadosBase);
                 List<String> rotulos = new ArrayList<>(rotulosBase);
                 resultados.add(resultado);
-                rotulos.add("Resultado anterior x " + novo.getFileName());
+                rotulos.add("Resultado anterior x " + descricaoNovo);
                 return new ComparacaoMultipla(resultados, avisosBase, rotulos);
             }
 
@@ -1194,14 +1323,14 @@ public final class JanelaComparador extends JFrame {
         trabalhoAtual.execute();
     }
 
-    /** Lê o novo arquivo (primeira aba, quando XLSX) e detecta as colunas automaticamente. */
-    private FonteNomes lerFonte(Path arquivo, TipoArquivo tipo) {
+    /** Lê o novo arquivo na aba escolhida (ou na primeira) e detecta as colunas. */
+    private FonteNomes lerFonte(Path arquivo, TipoArquivo tipo, String aba) {
         if (tipo == TipoArquivo.CSV) {
             return DetectorColuna.detectar(
                     LeitorCsv.ler(arquivo, delimitadorSelecionado(), codificacaoSelecionada()),
                     null, false, arquivo, tipo);
         }
-        return DetectorColuna.detectar(LeitorXlsx.ler(arquivo, null),
+        return DetectorColuna.detectar(LeitorXlsx.ler(arquivo, aba),
                 null, false, arquivo, tipo);
     }
 

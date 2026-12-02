@@ -167,8 +167,10 @@ Depois de comparar dois arquivos, clique em **Congelar resultado**. O programa c
 consolidada com a **união** dos registros comparados (paciente/exame/convênio/data, sem duplicar
 o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro(s)**.
 
-- **Comparar novo arquivo...** escolhe um terceiro arquivo (CSV/XLSX, primeira aba) e compara
-  esse arquivo com a base congelada.
+- **Escolher novo arquivo...** abre o seletor de arquivo. Depois, o painel exibe o **Novo
+  arquivo** e a caixa **Aba**; escolha a aba e clique em **Comparar**. Para CSV, não há aba.
+- Depois que um arquivo já está em uso, a aba escolhida fica **fixa** na caixa e é reutilizada
+  nas próximas comparações. Para trocar, altere a caixa e clique em **Comparar** novamente.
 - O resultado anterior continua no seletor **Comparação**; a nova comparação aparece como
   **Resultado anterior x nome-do-arquivo**.
 - A aba **Resultado final** reúne, em uma única lista, tudo que precisa de conferência:
@@ -210,6 +212,8 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
 - Se um dos arquivos não tiver coluna de exame ou de convênio, esse campo **não é comparado** e
   não gera falsas diferenças em todos os registros. O rodapé avisa quais campos ficaram fora da
   comparação e a aba de conferência aparece como **indisponível** quando não há exames.
+
+![Novo arquivo e aba no resultado congelado](docs/interface-congelado-box.png)
 
 ![Dados consolidados dos arquivos comparados](docs/interface-consolidado.png)
 

@@ -172,6 +172,18 @@ class ConsolidadoNomesTest {
     }
 
     @Test
+    void incluiNomeDaAbaNaOrigemDoConsolidado() {
+        FonteNomes fonte = new FonteNomes(Path.of("planilha.xlsx"), TipoArquivo.XLSX,
+                "Turma A", "", "coluna 1",
+                List.of(new RegistroNome("Ana Paula",
+                        NormalizadorNome.normalizar("Ana Paula"), 2, "", "", "")));
+
+        ConsolidadoNomes consolidado = ConsolidadoNomes.consolidar(fonte);
+
+        assertEquals(List.of("planilha [Turma A]"), consolidado.nomesOrigens());
+    }
+
+    @Test
     void reconheceParticulasDuplicadasEErrosDeUmCaractere() {
         assertTrue(ConsolidadoNomes.mesmaPessoa(
                 "janete reis de de oliveira", "janete reis de oliveira"));

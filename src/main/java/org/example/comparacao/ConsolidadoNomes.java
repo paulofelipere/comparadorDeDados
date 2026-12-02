@@ -150,7 +150,9 @@ public record ConsolidadoNomes(List<Linha> linhas, int origens, List<String> nom
         }
         int ponto = nome.lastIndexOf('.');
         String base = ponto > 0 ? nome.substring(0, ponto) : nome;
-        return base.isBlank() ? "arquivo" : base;
+        String baseNome = base.isBlank() ? "arquivo" : base;
+        String aba = fonte.aba();
+        return aba == null || aba.isBlank() ? baseNome : baseNome + " [" + aba + "]";
     }
 
     private static final class Acumulado {
