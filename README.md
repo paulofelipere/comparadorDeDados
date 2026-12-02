@@ -370,6 +370,9 @@ separados em colunas:
 
 - **SUS** — relatórios do tipo “Recepção de Exames”: o convênio é preenchido como `SUS`; os
   códigos e as quantidades vêm do relatório. A data não existe nesse formato e fica em branco.
+- **SUS agrupado** — “Recepção de Exames” com **Agrupamento = Exame e Usuário e Data**:
+  paciente, exame, data, código do paciente, código do exame e quantidade são extraídos mesmo
+  quando as colunas aparecem em linhas separadas no PDF.
 - **Rx** — relatórios do tipo “Controle de exames”: paciente, exame, data e convênio são lidos
   das colunas do PDF.
 

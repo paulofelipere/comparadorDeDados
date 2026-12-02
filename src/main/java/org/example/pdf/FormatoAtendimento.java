@@ -5,6 +5,7 @@ package org.example.pdf;
  */
 public enum FormatoAtendimento {
     SUS("SUS"),
+    SUS_AGRUPADO("SUS"),
     RX("RX");
 
     private final String rotulo;

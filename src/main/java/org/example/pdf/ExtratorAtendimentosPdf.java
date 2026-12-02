@@ -39,6 +39,8 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li><b>SUS</b> — "Recepção de Exames", com linhas de paciente e exames indentados;
  *       o convênio é preenchido como "SUS";</li>
+ *   <li><b>SUS agrupado</b> — "Recepção de Exames" agrupada por exame e usuário, com
+ *       quantidade e data em linhas separadas;</li>
  *   <li><b>Rx</b> — "Controle de exames", com colunas Nome do Paciente, Exame, Data e
  *       Convênio.</li>
  * </ul>
@@ -73,6 +75,10 @@ public final class ExtratorAtendimentosPdf {
             extrator.setEndPage(Math.min(3, documento.getNumberOfPages()));
             String texto = NormalizadorNome.normalizar(extrator.getText(documento));
 
+            if (texto.contains("AGRUPAMENTO EXAME E USUARIO E DATA")
+                    || texto.contains("QUANTIDADEDESCRICAO DO PROCEDIMENTO")) {
+                return Optional.of(FormatoAtendimento.SUS_AGRUPADO);
+            }
             if (texto.contains("AGRUPAMENTO USUARIO E EXAME")
                     || (texto.contains("RECEPCAO DE EXAMES") && texto.contains("EXAME PROCEDIMENTO"))) {
                 return Optional.of(FormatoAtendimento.SUS);
@@ -96,6 +102,7 @@ public final class ExtratorAtendimentosPdf {
 
             List<Atendimento> atendimentos = switch (formato) {
                 case SUS -> extrairSus(documento);
+                case SUS_AGRUPADO -> extrairSusAgrupado(documento);
                 case RX -> extrairRx(documento);
             };
 
@@ -172,6 +179,79 @@ public final class ExtratorAtendimentosPdf {
                 } else {
                     pacienteAtual = descricao;
                     codigoPacienteAtual = codigo;
+                }
+            }
+        }
+        return atendimentos;
+    }
+
+    /**
+     * Relatório "Recepção de Exames" agrupado por exame e usuário, com a
+     * quantidade e a data em linhas separadas.
+     */
+    private static List<Atendimento> extrairSusAgrupado(PDDocument documento) throws IOException {
+        List<Atendimento> atendimentos = new ArrayList<>();
+        PDFTextStripper extrator = new PDFTextStripper();
+        extrator.setSortByPosition(true);
+
+        Pattern pacienteOuProcedimento =
+                Pattern.compile("^\\s*(\\d+)\\s*-\\s*([\\p{L}].*?)\\s+(\\d+)\\s*$");
+        Pattern data = Pattern.compile("^\\s*(\\d{1,2}/\\d{1,2}/\\d{2,4})\\s+(\\d+)\\s*$");
+        Pattern exame = Pattern.compile("^\\s*([\\p{L}].*?)\\s+(\\d+)\\s*$");
+
+        String exameAtual = "";
+        String codigoExame = "";
+        String quantidade = "";
+        String pacienteAtual = null;
+        String codigoPaciente = null;
+
+        for (int pagina = 1; pagina <= documento.getNumberOfPages(); pagina++) {
+            extrator.setStartPage(pagina);
+            extrator.setEndPage(pagina);
+
+            for (String bruta : extrator.getText(documento).split("\\R")) {
+                String linha = bruta.replace('\u00A0', ' ');
+                if (linha.isBlank()) {
+                    continue;
+                }
+
+                Matcher mPaciente = pacienteOuProcedimento.matcher(linha);
+                if (mPaciente.matches()) {
+                    String descricao = limpar(mPaciente.group(2));
+                    String codigo = mPaciente.group(1);
+                    String numeroFinal = mPaciente.group(3);
+                    if (pareceExame(descricao)) {
+                        exameAtual = descricao;
+                        codigoExame = numeroFinal.length() > 1
+                                ? numeroFinal + codigo : codigo;
+                    } else {
+                        pacienteAtual = descricao;
+                        codigoPaciente = codigo;
+                        quantidade = numeroFinal;
+                    }
+                    continue;
+                }
+
+                Matcher mData = data.matcher(linha);
+                if (mData.matches()) {
+                    if (pacienteAtual != null && !exameAtual.isEmpty()) {
+                        quantidade = mData.group(2);
+                        atendimentos.add(new Atendimento(
+                                pacienteAtual, exameAtual, "SUS", mData.group(1),
+                                codigoPaciente, codigoExame, quantidade, pagina));
+                    }
+                    pacienteAtual = null;
+                    codigoPaciente = null;
+                    continue;
+                }
+
+                Matcher mExame = exame.matcher(linha);
+                if (mExame.matches()) {
+                    String descricao = limpar(mExame.group(1));
+                    if (pareceExame(descricao)) {
+                        exameAtual = descricao;
+                        quantidade = mExame.group(2);
+                    }
                 }
             }
         }

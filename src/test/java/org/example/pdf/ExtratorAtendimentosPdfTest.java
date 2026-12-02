@@ -57,6 +57,36 @@ class ExtratorAtendimentosPdfTest {
     }
 
     @Test
+    void reconheceRecepcaoAgrupadaPorExameEUsuario() throws IOException {
+        Path pdf = tempDir.resolve("sus-agrupado.pdf");
+        Path xlsx = tempDir.resolve("sus-agrupado.xlsx");
+        criarPdfSusAgrupado(pdf);
+
+        assertEquals(FormatoAtendimento.SUS_AGRUPADO,
+                ExtratorAtendimentosPdf.detectar(pdf).orElseThrow());
+
+        ResultadoConversao resultado = ConversorPdfXlsx.converter(pdf, xlsx);
+        assertEquals(1, resultado.abas());
+        assertEquals(2, resultado.linhas());
+
+        try (InputStream entrada = Files.newInputStream(xlsx);
+             XSSFWorkbook livro = new XSSFWorkbook(entrada)) {
+            Sheet folha = livro.getSheet("Atendimentos");
+            assertEquals("LAZARO AVELINO SILVA MENDES", texto(folha, 1, 0));
+            assertEquals("TESTE DE ESFORCO / TESTE ERGOMETRICO", texto(folha, 1, 1));
+            assertEquals("SUS", texto(folha, 1, 2));
+            assertEquals("24/11/2026", texto(folha, 1, 3));
+            assertEquals("6159", texto(folha, 1, 4));
+            assertEquals("43249", texto(folha, 1, 5));
+            assertEquals("1", texto(folha, 1, 6));
+
+            assertEquals("MARIA DE FATIMA DA SILVA", texto(folha, 2, 0));
+            assertEquals("10/11/2026", texto(folha, 2, 3));
+            assertEquals("510431", texto(folha, 2, 4));
+        }
+    }
+
+    @Test
     void reconheceRelatorioRxESeparaColunas() throws IOException {
         Path pdf = tempDir.resolve("rx.pdf");
         Path xlsx = tempDir.resolve("rx.xlsx");
@@ -101,6 +131,26 @@ class ExtratorAtendimentosPdfTest {
                 escrever(conteudo, 70, 630, "251 - HOLTER 24 HORAS  1");
                 escrever(conteudo, 50, 600, "832 - BRUNO CARVALHO  1");
                 escrever(conteudo, 70, 580, "110 - RADIOGRAFIA DE COLUNA LOMBAR  1");
+            }
+            documento.save(destino.toFile());
+        }
+    }
+
+    private static void criarPdfSusAgrupado(Path destino) throws IOException {
+        try (PDDocument documento = new PDDocument()) {
+            PDPage pagina = new PDPage();
+            documento.addPage(pagina);
+            try (PDPageContentStream conteudo = new PDPageContentStream(documento, pagina)) {
+                escrever(conteudo, 50, 720, "Recepção de Exames");
+                escrever(conteudo, 50, 700, "Agrupamento = Exame e Usuário e Data");
+                escrever(conteudo, 50, 680, "QuantidadeDescrição do Procedimento");
+                escrever(conteudo, 50, 650, "249 - TESTE DE ESFORCO / TESTE ERGOMETRICO  43");
+                escrever(conteudo, 50, 630, "6159 - LAZARO AVELINO SILVA MENDES  1");
+                escrever(conteudo, 50, 610, "24/11/2026  1");
+                escrever(conteudo, 50, 590, "TESTE DE ESFORCO / TESTE ERGOMETRICO  1");
+                escrever(conteudo, 50, 570, "510431 - MARIA DE FATIMA DA SILVA  1");
+                escrever(conteudo, 50, 550, "10/11/2026  1");
+                escrever(conteudo, 50, 530, "TESTE DE ESFORCO / TESTE ERGOMETRICO  1");
             }
             documento.save(destino.toFile());
         }
