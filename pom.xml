@@ -7,7 +7,7 @@
     <groupId>org.example</groupId>
     <artifactId>leituracsv</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <name>Comparador de Nomes CSV / XLSX</name>
+    <name>Comparador de Dados CSV / XLSX</name>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

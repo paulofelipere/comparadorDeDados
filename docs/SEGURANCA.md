@@ -2,7 +2,7 @@
 
 **Data:** 24/11/2026  
 **Escopo:** código-fonte Java, dependências Maven e arquivos lidos/gerados pelo
-**Comparador de Nomes — CSV / XLSX**.
+**Comparador de Dados — CSV / XLSX**.
 
 ## Resumo
 

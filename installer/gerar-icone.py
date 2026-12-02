@@ -17,9 +17,9 @@ desenho.rounded_rectangle(
     width=4,
 )
 
-# Monograma "CN".
+# Monograma "CD".
 fonte = ImageFont.truetype(r"C:\Windows\Fonts\segoeuib.ttf", 128)
-texto = "CN"
+texto = "CD"
 caixa = desenho.textbbox((0, 0), texto, font=fonte)
 largura = caixa[2] - caixa[0]
 altura = caixa[3] - caixa[1]

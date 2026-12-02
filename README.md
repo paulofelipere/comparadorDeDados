@@ -1,4 +1,4 @@
-# Comparador de Nomes — CSV / XLSX
+# Comparador de Dados — CSV / XLSX
 
 Programa Java que lê **dois arquivos** e compara os nomes de pessoas encontrados neles.
 Os arquivos podem ser **dois CSVs**, **duas planilhas XLSX** ou **um de cada tipo**.

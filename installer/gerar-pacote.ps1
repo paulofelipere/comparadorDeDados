@@ -54,10 +54,10 @@ if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
     throw "candle.exe nao encontrado. Informe -WixDir com a pasta do WiX 3.x."
 }
 
-$Nome = "Comparador de Nomes"
+$Nome = "Comparador de Dados"
 $Versao = "1.3"
 $Fornecedor = "Paulo Felipe Rezende"
-$Descricao = "Comparador de Nomes CSV / XLSX"
+$Descricao = "Comparador de Dados CSV / XLSX"
 $Copyright = "(c) 2026 Paulo Felipe Rezende"
 
 $Comum = @(
@@ -84,7 +84,7 @@ $MsiGerado = Get-ChildItem $Pacote -Filter "*.msi" | Select-Object -First 1
 if (-not $MsiGerado) {
     throw "MSI nao encontrado em $Pacote."
 }
-$MsiFinal = Join-Path $Dist "Comparador-de-Nomes-$Versao-windows-x64.msi"
+$MsiFinal = Join-Path $Dist "Comparador-de-Dados-$Versao-windows-x64.msi"
 Move-Item -Force $MsiGerado.FullName $MsiFinal
 
 Escrever "Gerando versao portatil (app-image)"
@@ -97,24 +97,24 @@ if ($LASTEXITCODE -ne 0) {
 
 $LeiaMe = Join-Path $Portatil "LEIA-ME.txt"
 @"
-Comparador de Nomes - CSV / XLSX
+Comparador de Dados - CSV / XLSX
 Versao 1.3
 
 COMO USAR A VERSAO PORTATIL
 1. Extraia todo o conteudo deste ZIP para uma pasta.
-2. Abra a pasta "Comparador de Nomes".
-3. Execute "Comparador de Nomes.exe".
+2. Abra a pasta "Comparador de Dados".
+3. Execute "Comparador de Dados.exe".
 
 Nao e necessario ter o Java instalado: o pacote inclui o runtime.
 Para instalar com atalhos no menu Iniciar e na area de trabalho, use o
-arquivo Comparador-de-Nomes-1.3-windows-x64.msi.
+arquivo Comparador-de-Dados-1.3-windows-x64.msi.
 
 A documentacao completa esta em "documentacao.pdf".
 "@ | Set-Content -Encoding UTF8 $LeiaMe
 Copy-Item (Join-Path $Raiz "docs\documentacao.pdf") $Portatil
 Copy-Item (Join-Path $Raiz "README.md") $Portatil
 
-$ZipFinal = Join-Path $Dist "Comparador-de-Nomes-$Versao-portable-windows-x64.zip"
+$ZipFinal = Join-Path $Dist "Comparador-de-Dados-$Versao-portable-windows-x64.zip"
 Remove-Item -Force $ZipFinal -ErrorAction SilentlyContinue
 Compress-Archive -Path (Join-Path $Portatil "*") -DestinationPath $ZipFinal -CompressionLevel Optimal
 
@@ -122,7 +122,7 @@ Escrever "Gerando hashes"
 $HashMsi = (Get-FileHash $MsiFinal -Algorithm SHA256).Hash
 $HashZip = (Get-FileHash $ZipFinal -Algorithm SHA256).Hash
 @(
-    "Comparador de Nomes $Versao",
+    "Comparador de Dados $Versao",
     "",
     "$(Split-Path -Leaf $MsiFinal)",
     "SHA-256: $HashMsi",
@@ -132,17 +132,17 @@ $HashZip = (Get-FileHash $ZipFinal -Algorithm SHA256).Hash
 ) | Set-Content -Encoding UTF8 (Join-Path $Dist "SHA256.txt")
 
 @"
-Comparador de Nomes - CSV / XLSX
+Comparador de Dados - CSV / XLSX
 Versao 1.3 - Pacote para Windows x64
 
 CONTEUDO
-- Comparador-de-Nomes-1.3-windows-x64.msi
+- Comparador-de-Dados-1.3-windows-x64.msi
   Instalador em portugues, com atalhos no menu Iniciar e na area de trabalho.
   A instalacao e para todos os usuarios e requer privilegios de administrador.
-  A pasta padrao e C:\Program Files\Comparador de Nomes.
+  A pasta padrao e C:\Program Files\Comparador de Dados.
 
-- Comparador-de-Nomes-1.3-portable-windows-x64.zip
-  Versao portatil: extraia e execute "Comparador de Nomes.exe".
+- Comparador-de-Dados-1.3-portable-windows-x64.zip
+  Versao portatil: extraia e execute "Comparador de Dados.exe".
   Inclui a documentacao em PDF.
 
 - SHA256.txt
@@ -156,10 +156,10 @@ COMO INSTALAR
 1. Execute o arquivo .msi.
 2. Confirme a solicitacao de administrador do Windows.
 3. Escolha a pasta de instalacao e conclua.
-4. Abra pelo atalho "Comparador de Nomes".
+4. Abra pelo atalho "Comparador de Dados".
 
 COMO DESINSTALAR
-Configuracoes > Aplicativos > Comparador de Nomes > Desinstalar.
+Configuracoes > Aplicativos > Comparador de Dados > Desinstalar.
 "@ | Set-Content -Encoding UTF8 (Join-Path $Dist "LEIA-ME.txt")
 
 Escrever "Concluido"
