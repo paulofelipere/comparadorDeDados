@@ -47,7 +47,7 @@ O programa foi feito para responder perguntas como:
   abas por categoria e exportação do relatório.
 - **Relatório no terminal** e exportação para **XLSX** (uma planilha por aba), **CSV**, **HTML** ou **TXT**.
 - **Códigos de saída** para uso em scripts/CI.
-- **Arquivos de exemplo** gerados com um comando.
+- **Arquivos de exemplo** incluídos em `dados/` para demonstração.
 
 ## Requisitos
 
@@ -111,7 +111,6 @@ A janela permite:
   **Exames 1/2**;
 - visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
 - exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
-- gerar os arquivos de exemplo com um clique;
 - converter PDF em XLSX pelo menu **Ferramentas → Converter PDF em XLSX...**.
 
 Atalhos: `Ctrl+O` escolhe o arquivo 1, `Ctrl+Shift+O` escolhe o arquivo 2, `Ctrl+E` exporta o
@@ -393,15 +392,11 @@ O projeto inclui um exemplo em `dados/tabela-exemplo.pdf`.
 
 ## Modo console (linha de comando)
 
-### 1. Gerar arquivos de exemplo (opcional)
+### 1. Usar os arquivos de exemplo (opcional)
 
-```bash
-java -jar target/leituracsv.jar --gerar-exemplos
-```
-
-São criados `dados/pessoas.csv` e `dados/pessoas.xlsx` com diferenças conhecidas para demonstração.
-O projeto também inclui `dados/loja1.xlsx` e `dados/loja2.xlsx`, com múltiplas abas, para testar
-a comparação por abas (`--todas-abas`).
+O projeto inclui `dados/pessoas.csv` e `dados/pessoas.xlsx`, com diferenças conhecidas para
+demonstração. Também inclui `dados/loja1.xlsx` e `dados/loja2.xlsx`, com múltiplas abas, para
+testar a comparação por abas (`--todas-abas`).
 
 ### 2. Comparar dois arquivos
 
@@ -521,8 +516,6 @@ conversão **não sobrescreve** um arquivo existente: escolha outro nome ou remo
 | `--sem-cabecalho1` | Força a primeira linha do arquivo 1 a ser tratada como dado. |
 | `--sem-cabecalho2` | Força a primeira linha do arquivo 2 a ser tratada como dado. |
 | `--relatorio <arquivo>` | Salva o relatório em `.xlsx`, `.csv`, `.html` ou `.txt`. |
-| `--gerar-exemplos` | Cria `dados/pessoas.csv` e `dados/pessoas.xlsx`. |
-| `--dir-exemplos <pasta>` | Pasta usada por `--gerar-exemplos` (padrão: `dados`). |
 | `-h`, `--ajuda` | Exibe a ajuda completa. |
 | `--gui` | Abre a interface gráfica (também é o padrão quando não há argumentos). |
 | `--converter-pdf <pdf> [xlsx]` | Converte um PDF em XLSX (modo separado; deve ser o primeiro argumento). |
@@ -675,7 +668,6 @@ src/main/java/org/example/
 ├── relatorio/                 relatório no terminal e exportação
 ├── pdf/                       conversão de PDF para XLSX
 ├── modelo/                    registros, tabelas e tipos de arquivo
-├── exemplos/                  geração dos arquivos de exemplo
 └── excecao/                   erros com mensagens amigáveis
 
 src/main/resources/
