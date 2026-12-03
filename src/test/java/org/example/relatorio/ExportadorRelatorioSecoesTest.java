@@ -1,5 +1,8 @@
 package org.example.relatorio;
 
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -63,6 +66,18 @@ class ExportadorRelatorioSecoesTest {
                     java.util.stream.IntStream.range(0, livro.getNumberOfSheets())
                             .mapToObj(livro::getSheetName)
                             .toList());
+
+            Sheet iguais = livro.getSheet("Nomes iguais");
+            for (int coluna = 0; coluna < 10; coluna++) {
+                assertBordas(iguais.getRow(0).getCell(coluna));
+            }
+            assertBordas(iguais.getRow(1).getCell(0));
+            assertBordas(iguais.getRow(1).getCell(9));
+
+            Sheet resumo = livro.getSheet("Resumo");
+            for (int coluna = 0; coluna < 8; coluna++) {
+                assertBordas(resumo.getRow(3).getCell(coluna));
+            }
         }
     }
 
@@ -134,6 +149,10 @@ class ExportadorRelatorioSecoesTest {
             assertEquals("BBF7D0", rgb(estiloTerceiro.getFillForegroundXSSFColor()));
             assertTrue(aba.getRow(5).getCell(0).getStringCellValue()
                     .contains("Legenda das cores"));
+
+            assertBordas(aba.getRow(0).getCell(0));
+            assertBordas(aba.getRow(1).getCell(1));
+            assertBordas(aba.getRow(2).getCell(0));
         }
     }
 
@@ -234,6 +253,14 @@ class ExportadorRelatorioSecoesTest {
         assertTrue(texto.contains("CONVÊNIOS DOS PACIENTES"));
         assertTrue(texto.contains("Ana Paula"));
         assertTrue(texto.contains("Exames 1: HEMOGRAMA"));
+    }
+
+    private static void assertBordas(Cell celula) {
+        CellStyle estilo = celula.getCellStyle();
+        assertEquals(BorderStyle.THIN, estilo.getBorderTop(), "borda superior");
+        assertEquals(BorderStyle.THIN, estilo.getBorderBottom(), "borda inferior");
+        assertEquals(BorderStyle.THIN, estilo.getBorderLeft(), "borda esquerda");
+        assertEquals(BorderStyle.THIN, estilo.getBorderRight(), "borda direita");
     }
 
     private static String rgb(XSSFColor cor) {

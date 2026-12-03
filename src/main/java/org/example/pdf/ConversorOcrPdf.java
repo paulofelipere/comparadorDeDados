@@ -17,6 +17,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.example.excel.EstilosPlanilha;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -170,14 +171,13 @@ public final class ConversorOcrPdf {
     private static void escreverTexto(Workbook livro, List<String> linhas) {
         Sheet folha = livro.createSheet("Dados");
         CellStyle estiloCabecalho = criarEstiloCabecalho(livro);
+        CellStyle estiloCorpo = criarEstiloCorpo(livro);
         int indice = 0;
         for (String linha : linhas) {
             Row row = folha.createRow(indice++);
             Cell celula = row.createCell(0);
             celula.setCellValue(linha);
-            if (indice == 1) {
-                celula.setCellStyle(estiloCabecalho);
-            }
+            celula.setCellStyle(indice == 1 ? estiloCabecalho : estiloCorpo);
         }
         folha.createFreezePane(0, 1);
         folha.setColumnWidth(0, 120 * 256);
@@ -190,6 +190,13 @@ public final class ConversorOcrPdf {
         estilo.setFont(fonte);
         estilo.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        EstilosPlanilha.aplicarBordas(estilo);
+        return estilo;
+    }
+
+    private static CellStyle criarEstiloCorpo(Workbook livro) {
+        CellStyle estilo = livro.createCellStyle();
+        EstilosPlanilha.aplicarBordas(estilo);
         return estilo;
     }
 }

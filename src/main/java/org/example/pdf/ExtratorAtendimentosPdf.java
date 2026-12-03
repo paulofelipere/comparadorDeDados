@@ -12,6 +12,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.example.excel.EstilosPlanilha;
 import org.example.texto.NormalizadorNome;
 import technology.tabula.ObjectExtractor;
 import technology.tabula.Page;
@@ -381,6 +382,7 @@ public final class ExtratorAtendimentosPdf {
         };
 
         CellStyle estiloCabecalho = criarEstiloCabecalho(livro);
+        CellStyle estiloCorpo = criarEstiloCorpo(livro);
         Row cabecalho = folha.createRow(0);
         for (int i = 0; i < colunas.length; i++) {
             Cell celula = cabecalho.createCell(i);
@@ -399,6 +401,9 @@ public final class ExtratorAtendimentosPdf {
             linha.createCell(5).setCellValue(atendimento.codigoExame());
             linha.createCell(6).setCellValue(atendimento.quantidade());
             linha.createCell(7).setCellValue(atendimento.pagina());
+            for (int coluna = 0; coluna < colunas.length; coluna++) {
+                linha.getCell(coluna).setCellStyle(estiloCorpo);
+            }
         }
 
         folha.createFreezePane(0, 1);
@@ -428,6 +433,13 @@ public final class ExtratorAtendimentosPdf {
         estilo.setFont(fonte);
         estilo.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        EstilosPlanilha.aplicarBordas(estilo);
+        return estilo;
+    }
+
+    private static CellStyle criarEstiloCorpo(Workbook livro) {
+        CellStyle estilo = livro.createCellStyle();
+        EstilosPlanilha.aplicarBordas(estilo);
         return estilo;
     }
 

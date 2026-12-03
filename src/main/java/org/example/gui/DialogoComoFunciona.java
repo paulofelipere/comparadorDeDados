@@ -178,42 +178,42 @@ public final class DialogoComoFunciona extends JDialog {
                 <p>As abas aparecem depois da comparação. Algumas só existem no modo normal, no
                 modo congelado ou quando os arquivos têm a coluna correspondente.</p>
 
-                <h3>Consolidado</h3>
+                <h3>1. Consolidado</h3>
                 <p>Reúne os pacientes dos arquivos comparados em uma linha por paciente. Mostra o
                 <b>Nome</b>, os <b>Exames</b> (cada um em uma etiqueta colorida conforme o arquivo
                 de origem), os <b>Convênios</b> e as <b>Datas</b> de cada arquivo. Está disponível
                 na comparação normal e no modo congelado.</p>
 
-                <h3>Nomes iguais</h3>
+                <h3>2. Nomes iguais</h3>
                 <p>Lista os nomes encontrados nos dois arquivos, com os exames e convênios de cada
                 lado, a linha de origem e a coluna <b>Situação</b>: idêntico, grafia diferente,
                 exames e/ou convênios diferentes.</p>
 
-                <h3>Conferência de exames</h3>
+                <h3>3. Conferência de exames</h3>
                 <p>Confere, exame por exame, se o procedimento consta nos dois arquivos. Mostra
                 <b>Feito</b> (Sim/Não), o <b>Motivo</b> e a <b>Data</b>. Quando um dos arquivos
                 não tem coluna de exame, a aba aparece como indisponível.</p>
 
-                <h3>Convênios</h3>
+                <h3>4. Convênios</h3>
                 <p>Mostra o nome do paciente uma única vez e, lado a lado, os exames e os convênios
                 de cada arquivo. Inclui pacientes exclusivos de um dos lados e pacientes sem
                 convênio. Só aparece quando os dois arquivos têm coluna de convênio.</p>
 
-                <h3>Só no Resultado anterior / Só no &lt;arquivo&gt;</h3>
+                <h3>5. Só no Resultado anterior / Só no &lt;arquivo&gt;</h3>
                 <p>No modo congelado, mostram os registros que existem apenas no resultado anterior
                 ou apenas no novo arquivo, com linha, nome, exame, convênio e data. No modo normal,
                 as abas <b>Só em &lt;arquivo 1&gt;</b> e <b>Só em &lt;arquivo 2&gt;</b> fazem o
                 mesmo para os registros exclusivos de cada arquivo.</p>
 
-                <h3>Nomes semelhantes</h3>
+                <h3>6. Nomes semelhantes</h3>
                 <p>Mostra pares de nomes parecidos que podem ser a mesma pessoa, com o percentual
                 de similaridade, exames, convênios e datas dos dois lados.</p>
 
-                <h3>Nomes duplicados</h3>
+                <h3>7. Nomes duplicados</h3>
                 <p>Mostra registros repetidos dentro do mesmo arquivo (mesmo nome, exame e
                 convênio), com as linhas em que aparecem e a data.</p>
 
-                <h3>Resultado final</h3>
+                <h3>8. Resultado final</h3>
                 <p>Disponível no modo congelado. Reúne em uma lista tudo que precisa de conferência:
                 exames diferentes, convênios diferentes, registros só no anterior, só no novo,
                 semelhantes e duplicados. Nessa aba, <b>SUS CONTRATO</b> é equivalente a

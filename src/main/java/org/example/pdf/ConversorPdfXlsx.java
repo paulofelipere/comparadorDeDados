@@ -18,6 +18,7 @@ import technology.tabula.RectangularTextContainer;
 import technology.tabula.Table;
 import technology.tabula.extractors.BasicExtractionAlgorithm;
 import technology.tabula.extractors.SpreadsheetExtractionAlgorithm;
+import org.example.excel.EstilosPlanilha;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -63,6 +64,7 @@ public final class ConversorPdfXlsx {
              XSSFWorkbook livro = new XSSFWorkbook()) {
 
             CellStyle estiloCabecalho = criarEstiloCabecalho(livro);
+            CellStyle estiloCorpo = criarEstiloCorpo(livro);
             SpreadsheetExtractionAlgorithm algoritmoPlanilha = new SpreadsheetExtractionAlgorithm();
             BasicExtractionAlgorithm algoritmoBasico = new BasicExtractionAlgorithm();
 
@@ -89,7 +91,7 @@ public final class ConversorPdfXlsx {
             }
 
             Sheet folha = livro.createSheet("Dados");
-            escreverFolha(folha, todasLinhas, estiloCabecalho);
+            escreverFolha(folha, todasLinhas, estiloCabecalho, estiloCorpo);
 
             Path pai = arquivoXlsx.toAbsolutePath().getParent();
             if (pai != null) {
@@ -266,10 +268,18 @@ public final class ConversorPdfXlsx {
         estilo.setFont(fonte);
         estilo.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        EstilosPlanilha.aplicarBordas(estilo);
         return estilo;
     }
 
-    private static void escreverFolha(Sheet folha, List<List<String>> linhas, CellStyle estiloCabecalho) {
+    private static CellStyle criarEstiloCorpo(Workbook livro) {
+        CellStyle estilo = livro.createCellStyle();
+        EstilosPlanilha.aplicarBordas(estilo);
+        return estilo;
+    }
+
+    private static void escreverFolha(Sheet folha, List<List<String>> linhas,
+                                      CellStyle estiloCabecalho, CellStyle estiloCorpo) {
         int maiorLinha = 0;
         for (int i = 0; i < linhas.size(); i++) {
             List<String> valores = linhas.get(i);
@@ -277,9 +287,7 @@ public final class ConversorPdfXlsx {
             for (int coluna = 0; coluna < valores.size(); coluna++) {
                 Cell celula = linha.createCell(coluna);
                 celula.setCellValue(valores.get(coluna));
-                if (i == 0) {
-                    celula.setCellStyle(estiloCabecalho);
-                }
+                celula.setCellStyle(i == 0 ? estiloCabecalho : estiloCorpo);
             }
             maiorLinha = Math.max(maiorLinha, valores.size());
         }

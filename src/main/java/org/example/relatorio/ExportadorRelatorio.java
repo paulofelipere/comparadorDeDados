@@ -28,6 +28,7 @@ import org.example.comparacao.ParSemelhante;
 import org.example.comparacao.ResultadoComparacao;
 import org.example.comparacao.SituacaoNome;
 import org.example.excecao.LeituraException;
+import org.example.excel.EstilosPlanilha;
 import org.example.modelo.FonteNomes;
 import org.example.modelo.RegistroNome;
 
@@ -469,6 +470,7 @@ public final class ExportadorRelatorio {
                 criarAbaResultadoFinal(livro, comparacao, multipla, limiarExames, cabecalho,
                         nomeAba(rotulo(rotulos, SecaoRelatorio.RESULTADO_FINAL)));
             }
+            EstilosPlanilha.aplicarBordasNasTabelas(livro);
             try (OutputStream saida = Files.newOutputStream(destino)) {
                 livro.write(saida);
             }
@@ -825,6 +827,7 @@ public final class ExportadorRelatorio {
     private static CellStyle estiloLegenda(Workbook livro, Color cor) {
         CellStyle estilo = livro.createCellStyle();
         aplicarCorDeFundo(estilo, livro, cor);
+        EstilosPlanilha.aplicarBordas(estilo);
         return estilo;
     }
 

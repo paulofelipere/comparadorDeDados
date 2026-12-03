@@ -30,16 +30,13 @@ public record Configuracao(
         boolean semCabecalho2,
         boolean todasAbas,
         Path relatorio,
-        boolean gerarExemplos,
-        Path diretorioExemplos,
         boolean ajuda) {
 
     public static final double LIMIAR_PADRAO = 0.88;
 
     private static final Set<String> OPCOES_COM_VALOR = Set.of(
             "--tipo1", "--tipo2", "--coluna1", "--coluna2", "--aba1", "--aba2",
-            "--delimitador", "--encoding", "--codificacao", "--limiar", "--relatorio",
-            "--dir-exemplos");
+            "--delimitador", "--encoding", "--codificacao", "--limiar", "--relatorio");
 
     public static Configuracao analisar(String[] argumentos) {
         List<String> posicionais = new ArrayList<>();
@@ -58,8 +55,6 @@ public record Configuracao(
         boolean semCabecalho2 = false;
         boolean todasAbas = false;
         Path relatorio = null;
-        boolean gerarExemplos = false;
-        Path diretorioExemplos = Path.of("dados");
         boolean ajuda = false;
         boolean fimDasOpcoes = false;
 
@@ -100,7 +95,6 @@ public record Configuracao(
                 case "--sem-cabecalho1" -> semCabecalho1 = true;
                 case "--sem-cabecalho2" -> semCabecalho2 = true;
                 case "--todas-abas" -> todasAbas = true;
-                case "--gerar-exemplos" -> gerarExemplos = true;
                 case "--tipo1" -> tipo1 = TipoArquivo.porNome(valor);
                 case "--tipo2" -> tipo2 = TipoArquivo.porNome(valor);
                 case "--coluna1" -> coluna1 = valor;
@@ -111,7 +105,6 @@ public record Configuracao(
                 case "--encoding", "--codificacao" -> codificacao = DetectorCodificacao.porNome(valor);
                 case "--limiar" -> limiar = limiar(valor);
                 case "--relatorio" -> relatorio = Path.of(valor);
-                case "--dir-exemplos" -> diretorioExemplos = Path.of(valor);
                 default -> throw new IllegalArgumentException("Opção desconhecida: " + opcao);
             }
         }
@@ -124,7 +117,7 @@ public record Configuracao(
         Path arquivo1 = posicionais.isEmpty() ? null : Path.of(posicionais.get(0));
         Path arquivo2 = posicionais.size() < 2 ? null : Path.of(posicionais.get(1));
 
-        if (!ajuda && !gerarExemplos) {
+        if (!ajuda) {
             if (arquivo1 == null || arquivo2 == null) {
                 throw new IllegalArgumentException("Informe os dois arquivos. "
                         + "Exemplo: java -jar leituracsv.jar arquivo1.csv arquivo2.csv");
@@ -136,8 +129,7 @@ public record Configuracao(
 
         return new Configuracao(arquivo1, arquivo2, tipo1, tipo2, coluna1, coluna2, aba1, aba2,
                 delimitador, codificacao, limiar, usarSimilaridade, mostrarIguais,
-                semCabecalho1, semCabecalho2, todasAbas, relatorio,
-                gerarExemplos, diretorioExemplos, ajuda);
+                semCabecalho1, semCabecalho2, todasAbas, relatorio, ajuda);
     }
 
     private static Character delimitador(String valor) {

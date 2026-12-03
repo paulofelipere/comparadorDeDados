@@ -4,7 +4,6 @@ import org.example.cli.Ajuda;
 import org.example.cli.Configuracao;
 import org.example.comparacao.ComparacaoMultipla;
 import org.example.excecao.LeituraException;
-import org.example.exemplos.GeradorExemplos;
 import org.example.modelo.TipoArquivo;
 import org.example.relatorio.ExportadorRelatorio;
 import org.example.relatorio.RelatorioConsole;
@@ -13,7 +12,6 @@ import org.example.servico.ServicoComparacao;
 
 import java.io.PrintStream;
 import java.nio.file.Path;
-import java.util.List;
 
 /**
  * Fluxo principal da aplicação: lê os dois arquivos, compara os nomes,
@@ -38,18 +36,6 @@ public final class Aplicacao {
 
             if (configuracao.ajuda()) {
                 saida.println(Ajuda.texto());
-                return 0;
-            }
-
-            if (configuracao.gerarExemplos()) {
-                List<Path> arquivos = GeradorExemplos.gerar(configuracao.diretorioExemplos());
-                saida.println("Arquivos de exemplo criados:");
-                saida.println("  CSV : " + arquivos.get(0).toAbsolutePath());
-                saida.println("  XLSX: " + arquivos.get(1).toAbsolutePath());
-                saida.println();
-                saida.println("Para comparar, execute:");
-                saida.println("  java -jar target/leituracsv.jar \""
-                        + arquivos.get(0) + "\" \"" + arquivos.get(1) + "\"");
                 return 0;
             }
 

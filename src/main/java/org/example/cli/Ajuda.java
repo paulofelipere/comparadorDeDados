@@ -19,7 +19,6 @@ public final class Ajuda {
                   java -jar leituracsv.jar --gui [arquivo1 arquivo2]
                   java -jar leituracsv.jar <arquivo1> <arquivo2> [opções]
                   java -jar leituracsv.jar --converter-pdf <entrada.pdf> [saida.xlsx]
-                  java -jar leituracsv.jar --gerar-exemplos [--dir-exemplos <pasta>]
 
                 Sem argumentos, abre a interface gráfica. Os dois arquivos podem ser
                 CSV, XLSX (ou XLS) ou um de cada tipo. O tipo é identificado pela
@@ -53,8 +52,6 @@ public final class Ajuda {
                   --sem-cabecalho1             Primeira linha do arquivo 1 é dado, não cabeçalho
                   --sem-cabecalho2             Primeira linha do arquivo 2 é dado, não cabeçalho
                   --relatorio <arquivo>        Salva relatório em .csv, .html ou .txt
-                  --gerar-exemplos             Cria arquivos de exemplo na pasta ./dados
-                  --dir-exemplos <pasta>       Pasta dos exemplos (padrão: dados)
                   -h, --ajuda                  Exibe esta ajuda
 
                 Exemplos:

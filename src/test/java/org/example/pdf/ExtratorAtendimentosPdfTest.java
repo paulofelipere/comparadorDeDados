@@ -4,6 +4,8 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
@@ -53,6 +55,12 @@ class ExtratorAtendimentosPdfTest {
             assertEquals("BRUNO CARVALHO", texto(folha, 2, 0));
             assertEquals("RADIOGRAFIA DE COLUNA LOMBAR", texto(folha, 2, 1));
             assertEquals("SUS", texto(folha, 2, 2));
+
+            for (int coluna = 0; coluna < 8; coluna++) {
+                assertBordas(folha, 0, coluna);
+                assertBordas(folha, 1, coluna);
+                assertBordas(folha, 2, coluna);
+            }
         }
     }
 
@@ -200,6 +208,14 @@ class ExtratorAtendimentosPdfTest {
         conteudo.newLineAtOffset(x, y);
         conteudo.showText(texto);
         conteudo.endText();
+    }
+
+    private static void assertBordas(Sheet folha, int linha, int coluna) {
+        CellStyle estilo = folha.getRow(linha).getCell(coluna).getCellStyle();
+        assertEquals(BorderStyle.THIN, estilo.getBorderTop(), "borda superior");
+        assertEquals(BorderStyle.THIN, estilo.getBorderBottom(), "borda inferior");
+        assertEquals(BorderStyle.THIN, estilo.getBorderLeft(), "borda esquerda");
+        assertEquals(BorderStyle.THIN, estilo.getBorderRight(), "borda direita");
     }
 
     private static String texto(Sheet folha, int linha, int coluna) {

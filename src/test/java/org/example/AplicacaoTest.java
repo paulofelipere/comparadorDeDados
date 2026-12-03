@@ -3,7 +3,6 @@ package org.example;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.example.exemplos.GeradorExemplos;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,7 +13,6 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,13 +24,15 @@ class AplicacaoTest {
     Path tempDir;
 
     @Test
-    void comparaArquivosDeExemploEEncontraDiferencas() {
-        List<Path> arquivos = GeradorExemplos.gerar(tempDir.resolve("dados"));
+    void comparaArquivosComDiferencasConhecidas() throws IOException {
+        Path primeiro = tempDir.resolve("pessoas1.csv");
+        Path segundo = tempDir.resolve("pessoas2.xlsx");
+        criarParComDiferencas(primeiro, segundo);
         Path relatorio = tempDir.resolve("relatorio.html");
 
         Resultado resultado = executar(
-                arquivos.get(0).toString(),
-                arquivos.get(1).toString(),
+                primeiro.toString(),
+                segundo.toString(),
                 "--relatorio", relatorio.toString(),
                 "--mostrar-iguais");
 
@@ -51,16 +51,6 @@ class AplicacaoTest {
     }
 
     @Test
-    void geraArquivosDeExemplo() {
-        Path pasta = tempDir.resolve("exemplos");
-        Resultado resultado = executar("--gerar-exemplos", "--dir-exemplos", pasta.toString());
-
-        assertEquals(0, resultado.codigo());
-        assertTrue(Files.exists(pasta.resolve("pessoas.csv")));
-        assertTrue(Files.exists(pasta.resolve("pessoas.xlsx")));
-    }
-
-    @Test
     void arquivosIguaisRetornamCodigoZero() throws IOException {
         Path csv = tempDir.resolve("iguais.csv");
         Files.writeString(csv, "nome\nAna Paula\nBruno Carvalho\n", StandardCharsets.UTF_8);
@@ -74,11 +64,13 @@ class AplicacaoTest {
     }
 
     @Test
-    void relatorioCsvEhGerado() {
-        List<Path> arquivos = GeradorExemplos.gerar(tempDir.resolve("dados"));
+    void relatorioCsvEhGerado() throws IOException {
+        Path primeiro = tempDir.resolve("pessoas1.csv");
+        Path segundo = tempDir.resolve("pessoas2.xlsx");
+        criarParComDiferencas(primeiro, segundo);
         Path relatorio = tempDir.resolve("relatorio.csv");
 
-        Resultado resultado = executar(arquivos.get(0).toString(), arquivos.get(1).toString(),
+        Resultado resultado = executar(primeiro.toString(), segundo.toString(),
                 "--relatorio", relatorio.toString());
 
         assertEquals(1, resultado.codigo());
@@ -448,6 +440,18 @@ class AplicacaoTest {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static void criarParComDiferencas(Path csv, Path xlsx) throws IOException {
+        Files.writeString(csv, """
+                Nome
+                José da Silva
+                Lucas Pereira
+                Ana Paula
+                Ana Paula
+                Rafael Teixeira
+                """, StandardCharsets.UTF_8);
+        criarPlanilha(xlsx, "Jose da Silva", "Lucas Pereia", "Ana Paula", "Renata Cardoso");
     }
 
     private static void criarPlanilha(Path destino, String... nomes) throws IOException {
