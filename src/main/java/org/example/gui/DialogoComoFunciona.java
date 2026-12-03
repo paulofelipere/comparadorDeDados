@@ -56,6 +56,7 @@ public final class DialogoComoFunciona extends JDialog {
         JTabbedPane abas = new JTabbedPane();
         abas.addTab("Comparação", criarAba(conteudoComparacao()));
         abas.addTab("Resultados", criarAba(conteudoResultados()));
+        abas.addTab("Abas do resultado", criarAba(conteudoAbas()));
         abas.addTab("Congelar / 3 arquivos", criarAba(conteudoCongelado()));
         abas.addTab("PDF → XLSX", criarAba(conteudoPdf()));
         raiz.add(abas, BorderLayout.CENTER);
@@ -112,7 +113,7 @@ public final class DialogoComoFunciona extends JDialog {
                 <h3>3. Clique em Comparar</h3>
                 <p>Os nomes são comparados sem acentos, sem diferença de maiúsculas/minúsculas
                 e sem espaços extras. Nomes parecidos, como erros de digitação ou sobrenomes
-                adicionais, aparecem na aba <b>Semelhantes</b>.</p>
+                adicionais, aparecem na aba <b>Nomes semelhantes</b>.</p>
 
                 <h3>Opções avançadas</h3>
                 <p><b>Semelhança de nomes (%)</b> controla o quanto dois nomes podem diferir para
@@ -132,14 +133,8 @@ public final class DialogoComoFunciona extends JDialog {
     private static String conteudoResultados() {
         return html("""
                 <h2>Resultado e filtros</h2>
-                <p>O resumo no topo mostra as principais contagens. As abas detalham cada categoria:</p>
-                <ul>
-                <li><b>Iguais:</b> nomes encontrados nos dois lados, com exames e convênios.</li>
-                <li><b>Conferência de exames:</b> indica se o exame consta nos dois arquivos e o motivo.</li>
-                <li><b>Somente no arquivo 1/2:</b> registros exclusivos de cada lado.</li>
-                <li><b>Semelhantes:</b> nomes parecidos que podem ser a mesma pessoa.</li>
-                <li><b>Duplicados:</b> registros repetidos dentro do mesmo arquivo.</li>
-                </ul>
+                <p>As contagens aparecem nos títulos das abas. A aba <b>Abas do resultado</b>
+                deste guia explica o que cada uma mostra.</p>
 
                 <h3>Filtrar</h3>
                 <p>Cada aba tem a barra <b>Filtrar</b>. Digite parte do texto e escolha
@@ -177,6 +172,65 @@ public final class DialogoComoFunciona extends JDialog {
                 """);
     }
 
+    private static String conteudoAbas() {
+        return html("""
+                <h2>O que cada aba faz</h2>
+                <p>As abas aparecem depois da comparação. Algumas só existem no modo normal, no
+                modo congelado ou quando os arquivos têm a coluna correspondente.</p>
+
+                <h3>Consolidado</h3>
+                <p>Reúne os pacientes dos arquivos comparados em uma linha por paciente. Mostra o
+                <b>Nome</b>, os <b>Exames</b> (cada um em uma etiqueta colorida conforme o arquivo
+                de origem), os <b>Convênios</b> e as <b>Datas</b> de cada arquivo. Está disponível
+                na comparação normal e no modo congelado.</p>
+
+                <h3>Nomes iguais</h3>
+                <p>Lista os nomes encontrados nos dois arquivos, com os exames e convênios de cada
+                lado, a linha de origem e a coluna <b>Situação</b>: idêntico, grafia diferente,
+                exames e/ou convênios diferentes.</p>
+
+                <h3>Conferência de exames</h3>
+                <p>Confere, exame por exame, se o procedimento consta nos dois arquivos. Mostra
+                <b>Feito</b> (Sim/Não), o <b>Motivo</b> e a <b>Data</b>. Quando um dos arquivos
+                não tem coluna de exame, a aba aparece como indisponível.</p>
+
+                <h3>Convênios</h3>
+                <p>Mostra o nome do paciente uma única vez e, lado a lado, os exames e os convênios
+                de cada arquivo. Inclui pacientes exclusivos de um dos lados e pacientes sem
+                convênio. Só aparece quando os dois arquivos têm coluna de convênio.</p>
+
+                <h3>Só no Resultado anterior / Só no &lt;arquivo&gt;</h3>
+                <p>No modo congelado, mostram os registros que existem apenas no resultado anterior
+                ou apenas no novo arquivo, com linha, nome, exame, convênio e data. No modo normal,
+                as abas <b>Só em &lt;arquivo 1&gt;</b> e <b>Só em &lt;arquivo 2&gt;</b> fazem o
+                mesmo para os registros exclusivos de cada arquivo.</p>
+
+                <h3>Nomes semelhantes</h3>
+                <p>Mostra pares de nomes parecidos que podem ser a mesma pessoa, com o percentual
+                de similaridade, exames, convênios e datas dos dois lados.</p>
+
+                <h3>Nomes duplicados</h3>
+                <p>Mostra registros repetidos dentro do mesmo arquivo (mesmo nome, exame e
+                convênio), com as linhas em que aparecem e a data.</p>
+
+                <h3>Resultado final</h3>
+                <p>Disponível no modo congelado. Reúne em uma lista tudo que precisa de conferência:
+                exames diferentes, convênios diferentes, registros só no anterior, só no novo,
+                semelhantes e duplicados. Nessa aba, <b>SUS CONTRATO</b> é equivalente a
+                <b>SUS</b>.</p>
+
+                <h3>Observações</h3>
+                <ul>
+                <li>O número entre parênteses no título da aba mostra quantos registros ela contém.</li>
+                <li>Use a barra <b>Filtrar</b> ou <b>Ctrl+F</b> para pesquisar dentro da aba.</li>
+                <li>No modo normal não existe a aba <b>Resultado final</b>; no modo congelado os
+                títulos usam <b>anterior</b> e <b>novo</b>.</li>
+                <li>Se um dos arquivos não tiver exame ou convênio, as abas dessa comparação ficam
+                indisponíveis e o rodapé informa o motivo.</li>
+                </ul>
+                """);
+    }
+
     private static String conteudoCongelado() {
         return html("""
                 <h2>Congelar resultado e comparar um terceiro arquivo</h2>
@@ -185,23 +239,20 @@ public final class DialogoComoFunciona extends JDialog {
 
                 <h3>Comparar novo arquivo</h3>
                 <ol>
-                <li>Clique em <b>Comparar novo arquivo...</b>.</li>
+                <li>Clique em <b>Escolher novo arquivo...</b>.</li>
                 <li>Escolha o terceiro arquivo (CSV ou XLSX).</li>
-                <li>O resultado mostra o <b>Resultado anterior</b> de um lado e o novo arquivo do outro.</li>
+                <li>Se for uma planilha, escolha a aba na caixa <b>Aba</b>.</li>
+                <li>Clique em <b>Comparar</b>.</li>
                 </ol>
+                <p>O resultado mostra o <b>Resultado anterior</b> de um lado e o novo arquivo do
+                outro. A aba escolhida fica na caixa <b>Aba</b> e é reutilizada quando o mesmo
+                arquivo já está em uso. Para trocar, altere a caixa e clique em <b>Comparar</b>
+                novamente.</p>
 
-                <h3>Abas especiais</h3>
-                <ul>
-                <li><b>Resultado final:</b> reúne tudo que precisa de conferência, com o motivo
-                (exames, convênios, grafia, registros ausentes, semelhantes e duplicados).</li>
-                <li><b>Consolidado:</b> junta os dados de todos os arquivos por paciente.
-                Os exames aparecem um por linha; os convênios e as datas ficam em colunas separadas
-                por arquivo.</li>
-                <li><b>Resultado final:</b> mostra conciliados, divergentes, ausentes, semelhantes
-                e duplicados. Nessa visão, <b>SUS CONTRATO</b> é equivalente a <b>SUS</b>.</li>
-                <li><b>Só no Resultado anterior:</b> registros que existiam antes e não estão no novo arquivo.</li>
-                <li><b>Só no nome do arquivo:</b> registros novos que não estavam no resultado anterior.</li>
-                </ul>
+                <h3>Abas do modo congelado</h3>
+                <p>Além das abas da comparação normal, aparecem <b>Resultado final</b> e
+                <b>Consolidado</b>. A aba <b>Abas do resultado</b> deste guia descreve todas as
+                abas.</p>
 
                 <h3>Outras ações</h3>
                 <ul>
