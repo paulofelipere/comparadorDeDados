@@ -1,6 +1,6 @@
 # Validação de segurança
 
-**Data:** 24/11/2026  
+**Data:** 03/12/2026  
 **Escopo:** código-fonte Java, dependências Maven e arquivos lidos/gerados pelo
 **Comparador de Dados — CSV / XLSX**.
 
@@ -15,6 +15,8 @@
 | Execução de comandos externos | Não existe no código |
 | Desserialização Java / SQL | Não utilizados |
 | Envio de dados pela rede | Não existe; arquivos são processados localmente |
+| Testes automatizados | **144** passando, 0 falhas |
+| Conexões de rede observadas em execução | **Nenhuma** conexão remota |
 
 A validação foi feita por revisão do código, análise das dependências com a base
 [OSV](https://osv.dev/) e testes automatizados. Não substitui um teste de intrusão
@@ -143,3 +145,18 @@ uma medida de usabilidade; ela não protege contra encerramento forçado do proc
 As versões foram consultadas individualmente na API do OSV
 (`https://api.osv.dev/v1/query`, ecossistema Maven). Na data desta validação,
 os 37 artefatos de execução não apresentaram vulnerabilidades conhecidas.
+
+### Resultado da última execução (03/12/2026)
+
+- **Testes:** 144 executados, 0 falhas.
+- **Dependências:** 37 artefatos de runtime distintos consultados no OSV; 0
+  vulnerabilidades conhecidas.
+- **Rede:** uma comparação CSV + CSV e uma conversão de PDF de 57 páginas foram
+  monitoradas; nenhuma conexão TCP remota foi observada.
+- **Revisão estática:** não há `Runtime.exec`, `ProcessBuilder`,
+  `ObjectInputStream`, JDBC, sockets, clientes HTTP, `openStream` ou
+  desserialização.
+- **Injeção de fórmula, HTML e links:** cobertas pelos testes automatizados
+  (`relatorioCsvNeutralizaInjecaoDeFormula`,
+  `relatorioCsvNeutralizaFormulaComEspacosETabulacao`,
+  `relatorioHtmlEscapaConteudoDoArquivo` e `JanelaComparadorLinkTest`).
