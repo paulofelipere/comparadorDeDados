@@ -306,7 +306,6 @@ public final class DialogoComoFunciona extends JDialog {
                 <li>O OCR pode demorar e introduzir pequenos erros de reconhecimento; revise o XLSX.</li>
                 <li>Tabelas sem linhas, células mescladas ou layouts complexos podem precisar de
                 ajuste manual na planilha gerada.</li>
-                <li>O exemplo do projeto fica em <b>dados/tabela-exemplo.pdf</b>.</li>
                 </ul>
                 """);
     }

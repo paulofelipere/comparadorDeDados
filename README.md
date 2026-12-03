@@ -41,13 +41,16 @@ O programa foi feito para responder perguntas como:
 - **Conferência de exames**: aba que junta os dois arquivos e informa, por paciente e exame,
   se o procedimento foi confirmado (**Sim/Não**) e o motivo, tolerando nomes de exames semelhantes.
   A coluna de exame é reconhecida pelos cabeçalhos **Exame**, **Procedimento** ou **Atividade**.
+- **Aba Consolidado**: reúne uma linha por paciente, com os exames coloridos pela origem e os
+  convênios/datas de cada arquivo.
+- **Resultado final**: no modo congelado, lista tudo que ainda precisa de conferência em uma
+  única aba.
 - **Detecção de nomes parecidos** usando Jaro-Winkler, Levenshtein e similaridade por palavras
   (percentual configurável).
 - **Interface gráfica em janela (Swing)** com seleção/arraste de arquivos, escolha do tipo,
   abas por categoria e exportação do relatório.
 - **Relatório no terminal** e exportação para **XLSX** (uma planilha por aba), **CSV**, **HTML** ou **TXT**.
 - **Códigos de saída** para uso em scripts/CI.
-- **Arquivos de exemplo** incluídos em `dados/` para demonstração.
 
 ## Requisitos
 
@@ -105,10 +108,10 @@ A janela permite:
 - escolher o delimitador/codificação dos CSVs;
 - ligar/desligar a busca por nomes parecidos e ajustar o limiar de similaridade;
 - ver as contagens nas abas de resultado;
-- revisar os detalhes nas abas **Nomes iguais**, **Conferência de exames**, **Convênios**,
-  **Só em <arquivo>**, **Nomes semelhantes** e **Nomes duplicados**, com ordenação pelas
-  colunas. Os títulos das colunas usam o nome do arquivo no lugar de **Arquivo 1/2** e
-  **Exames 1/2**;
+- revisar os detalhes nas abas **Consolidado**, **Nomes iguais**, **Conferência de exames**,
+  **Convênios**, **Só em <arquivo>**, **Nomes semelhantes**, **Nomes duplicados** e, no modo
+  congelado, **Resultado final**, com ordenação pelas colunas. Os títulos das colunas usam o
+  nome do arquivo no lugar de **Arquivo 1/2** e **Exames 1/2**;
 - visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
 - exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
 - converter PDF em XLSX pelo menu **Ferramentas → Converter PDF em XLSX...**.
@@ -308,37 +311,29 @@ arquivos e os que não têm convênio.
 - A contagem da aba mostra quantos pacientes foram listados; o tooltip informa quantos têm
   convênios diferentes ou não têm correspondência no outro arquivo.
 
-### Sobre, LinkedIn e GitHub
+### Abas do resultado
 
-![Janela Sobre](docs/interface-sobre.png)
+Depois de comparar, a janela mostra o resultado em abas. A quantidade de registros aparece no
+título de cada uma, e as abas com registros têm a barra **Filtrar** e ordenação pelas colunas.
 
-Em **Ajuda → Sobre** há botões **LinkedIn** e **GitHub** com as logos oficiais,
-carregadas de `src/main/resources/icones/linkedin.png` e
-`src/main/resources/icones/github.png`.
+| Aba | Disponibilidade | O que mostra |
+|---|---|---|
+| **Consolidado** | Comparação normal e modo congelado | Uma linha por paciente com **Nome**, **Exames**, **Convênio 1..N** e **Data 1..N**. Cada exame é uma etiqueta com a cor do arquivo de origem; convênios e datas ficam em colunas separadas por arquivo. |
+| **Nomes iguais** | Sempre | Nomes dos dois lados, exames, convênios, linha de origem, **Situação** e **Data**. |
+| **Conferência de exames** | Quando os dois arquivos têm coluna de exame | Exame por exame, **Feito** (Sim/Não), **Motivo** e **Data**. |
+| **Convênios** | Quando os dois arquivos têm coluna de convênio | Nome uma vez, exames e convênios de cada arquivo, incluindo exclusivos e sem convênio. |
+| **Só no Resultado anterior / Só no <arquivo>** | Sempre | Registros exclusivos de cada lado. |
+| **Nomes semelhantes** | Sempre | Pares parecidos, similaridade, exames, convênios e datas. |
+| **Nomes duplicados** | Sempre | Registros repetidos no mesmo arquivo. |
+| **Resultado final** | Somente no modo congelado | Lista de pendências: exames diferentes, convênios diferentes, exclusivos, semelhantes e duplicados. |
 
-- **LinkedIn:** destino padrão `https://www.linkedin.com/in/paulofeliperezende/`,
-  configurado pela constante `LINKEDIN_URL` em `JanelaComparador.java` e
-  sobrescrito por `-Dlinkedin.url=...`.
-- **GitHub:** destino padrão `https://github.com/paulofelipere`, configurado pela
-  constante `GITHUB_URL` e sobrescrito por `-Dgithub.url=...`.
-
-```java
-private static final String LINKEDIN_URL = System.getProperty("linkedin.url",
-        "https://www.linkedin.com/in/paulofeliperezende/");
-private static final String GITHUB_URL = System.getProperty("github.url",
-        "https://github.com/paulofelipere");
-```
-
-Para usar outros perfis sem alterar o código:
-
-```bash
-java -Dlinkedin.url="https://www.linkedin.com/in/outro-perfil" \
-     -Dgithub.url="https://github.com/outro-usuario" \
-     -jar target/leituracsv.jar
-```
-
-Os links só são abertos se forem `https://` e pertencerem ao domínio esperado
-(`linkedin.com` ou `github.com`).
+- No **Consolidado**, nomes com pequenos erros de grafia são agrupados como o mesmo paciente.
+  Exames presentes em mais de um arquivo usam uma cor compartilhada; a legenda acima da tabela
+  identifica a cor de cada arquivo.
+- Na **exportação XLSX**, o Consolidado mantém um exame por linha, com o nome, os convênios e as
+  datas do paciente mesclados verticalmente; o HTML usa as mesmas etiquetas coloridas.
+- A aba **Resultado final** só aparece no modo congelado e considera **SUS CONTRATO** equivalente
+  a **SUS**. O tooltip da aba informa essa equivalência.
 
 ### Converter PDF em XLSX
 
@@ -388,17 +383,9 @@ são possíveis. Se o OCR identificar uma tabela com colunas de paciente, exame,
 categoria/convênio, os dados também são separados em colunas; caso contrário, o texto é gravado na
 aba `Dados`.
 
-O projeto inclui um exemplo em `dados/tabela-exemplo.pdf`.
-
 ## Modo console (linha de comando)
 
-### 1. Usar os arquivos de exemplo (opcional)
-
-O projeto inclui `dados/pessoas.csv` e `dados/pessoas.xlsx`, com diferenças conhecidas para
-demonstração. Também inclui `dados/loja1.xlsx` e `dados/loja2.xlsx`, com múltiplas abas, para
-testar a comparação por abas (`--todas-abas`).
-
-### 2. Comparar dois arquivos
+### 1. Comparar dois arquivos
 
 ```bash
 # dois CSVs
@@ -438,7 +425,7 @@ RESUMO
  RESULTADO: FORAM ENCONTRADAS DIFERENÇAS
 ```
 
-### 3. Indicar as colunas manualmente
+### 2. Indicar as colunas manualmente
 
 Se a detecção automática não encontrar a coluna correta:
 
@@ -453,10 +440,10 @@ Também é possível usar o número da coluna (começando em **1**):
 java -jar target/leituracsv.jar a.csv b.csv --coluna1 2 --coluna2 3
 ```
 
-### 4. Salvar o relatório
+### 3. Salvar o relatório
 
 ```bash
-java -jar target/leituracsv.jar dados/pessoas.csv dados/pessoas.xlsx --relatorio relatorio.xlsx
+java -jar target/leituracsv.jar arquivo1.csv arquivo2.xlsx --relatorio relatorio.xlsx
 ```
 
 O formato é escolhido pela extensão: `.xlsx` (uma planilha por aba), `.html` (formatado),
@@ -472,6 +459,8 @@ O arquivo `.xlsx` reproduz as abas exportáveis da janela, cada uma em uma plani
 | **Nomes iguais** | Nomes presentes nos dois arquivos, exames, convênios, situação e data. |
 | **Conferência de exames** | Resultado da conferência: nome, exame, feito, motivo e data. |
 | **Convênios** | Nome do paciente, exames e convênios de cada arquivo, incluindo exclusivos e sem convênio. |
+| **Consolidado** | Uma linha por paciente, com exames coloridos por arquivo, convênios e datas de cada arquivo. |
+| **Resultado final** | Pendências do modo congelado: exames/convênios diferentes, exclusivos, semelhantes e duplicados. |
 | **Somente no arquivo 1** | Registros exclusivos do primeiro arquivo. |
 | **Somente no arquivo 2** | Registros exclusivos do segundo arquivo. |
 | **Nomes semelhantes** | Pares de nomes parecidos, com similaridade e data. |
@@ -484,11 +473,11 @@ No **console**, quando o relatório contém mais de um par (por exemplo, `--toda
 uma coluna **Comparação** em cada planilha. Na **janela**, a exportação usa a comparação
 selecionada, então essa coluna não aparece — igual ao que está na tela.
 
-### 5. Converter PDF em XLSX
+### 4. Converter PDF em XLSX
 
 ```bash
-# gera dados/tabela-exemplo.xlsx
-java -jar target\leituracsv.jar --converter-pdf dados\tabela-exemplo.pdf
+# gera relatorio.xlsx
+java -jar target\leituracsv.jar --converter-pdf relatorio.pdf
 
 # escolhe o nome do arquivo de saída
 java -jar target\leituracsv.jar --converter-pdf relatorio.pdf relatorio.xlsx
@@ -579,20 +568,21 @@ Quando **Comparar todas as abas (XLSX)** está marcado, o resultado mostra:
 A exportação do relatório usa a **comparação escolhida na janela de exportação**. Antes de
 escolher o arquivo, a janela **Exportar relatório** permite escolher qual comparação será
 exportada (por exemplo, o resultado anterior ou o novo arquivo no modo congelado) e marcar
-quais abas serão incluídas: **Resumo**, **Nomes iguais**, **Conferência de exames**,
-**Convênios**, **Só no Resultado anterior**, **Só no <nome do arquivo>**,
-**Nomes semelhantes**, **Nomes duplicados**
-e, no modo congelado, **Consolidado** e **Resultado final**. Os nomes acompanham os títulos
-exibidos na tela. No XLSX, cada aba marcada gera uma planilha; a aba **Consolidado** mantém
-um exame por linha e a aba **Resultado final** mantém a lista de pendências.
+quais abas serão incluídas: **Resumo**, **Consolidado**, **Nomes iguais**,
+**Conferência de exames**, **Convênios**, **Só no Resultado anterior**,
+**Só no <nome do arquivo>**, **Nomes semelhantes**, **Nomes duplicados** e, no modo congelado,
+**Resultado final**. Os nomes acompanham os títulos exibidos na tela. No XLSX, cada aba marcada
+gera uma planilha; a aba **Consolidado** mantém um exame por linha e a aba **Resultado final**
+mantém a lista de pendências.
 No console, o relatório inclui todas as abas comparadas.
 
 ### Busca e filtros por aba
 
 ![Filtro na aba de conferência](docs/interface-filtro.png)
 
-Cada aba de resultado — **Nomes iguais**, **Conferência de exames**, **Convênios**,
-**Somente no arquivo 1**, **Somente no arquivo 2**, **Nomes semelhantes** e **Nomes duplicados** — tem a barra **Filtrar**:
+Cada aba de resultado — **Consolidado**, **Nomes iguais**, **Conferência de exames**,
+**Convênios**, **Somente no arquivo 1**, **Somente no arquivo 2**, **Nomes semelhantes**,
+**Nomes duplicados** e **Resultado final** — tem a barra **Filtrar**:
 
 - digite parte do texto para mostrar apenas as linhas que contêm o termo;
 - escolha a coluna em **Todas as colunas** para restringir cada busca;
