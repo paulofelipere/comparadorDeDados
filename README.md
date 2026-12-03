@@ -229,19 +229,21 @@ paciente e exame, se o procedimento foi realizado:
 | Nome | Exame | Feito | Motivo | Data |
 |---|---|---|---|---|
 | Ana Paula | HEMOGRAMA COMPLETO | Sim | Confirmado nos dois arquivos | 25/08/2026 |
-| Bruno Carvalho | RADIOGRAFIA DE TORAX | Não | Não consta no arquivo 2 | 25/08/2026 / 03/09/2026 |
-| Carlos Pereira | HEMOGRAMA COMPLETO | Não | Não consta no arquivo 1 | 03/09/2026 |
+| Bruno Carvalho | RADIOGRAFIA DE TORAX | Não | Não consta no arquivo pacientes2.xlsx | 25/08/2026 / 03/09/2026 |
+| Carlos Pereira | HEMOGRAMA COMPLETO | Não | Não consta no arquivo pacientes1.csv | 03/09/2026 |
 
 - **Feito** é `Sim` somente quando o exame é localizado nos **dois** arquivos; caso contrário é
   `Não`.
 - **Motivo** explica o resultado. Quando os nomes são diferentes, a linha mostra qual foi o exame
   encontrado no outro arquivo e o percentual de semelhança — por exemplo:
-  `Confirmado nos dois arquivos — no arquivo 2: "ToraxPerfil" (100% de semelhança)`.
+  `Confirmado nos dois arquivos — em pacientes2.xlsx: "ToraxPerfil" (100% de semelhança)`.
   Quando a grafia é apenas uma variação da mesma forma canônica, o motivo diz
-  `equivalente no arquivo 2`.
+  `equivalente em pacientes2.xlsx`.
+- Nas mensagens, **arquivo 1** e **arquivo 2** são substituídos pelo nome real de cada
+  arquivo. No modo congelado, a base aparece como **Resultado anterior**.
 - A conferência também aparece nas exportações **HTML** e **XLSX**.
 - Pacientes que só existem em um arquivo têm os seus exames listados com `Não` e o motivo
-  `Não consta no arquivo 1` (ou `2`).
+  `Não consta no arquivo <nome do arquivo>`.
 - A coluna **Data** (última da tabela) mostra a data do exame em cada arquivo; quando as datas
   são diferentes, aparecem separadas por ` / `.
 

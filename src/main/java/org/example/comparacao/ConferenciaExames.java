@@ -56,11 +56,13 @@ public final class ConferenciaExames {
         Set<String> pacientesPareados = new HashSet<>();
         Map<String, List<String>> datas1 = datasPorExame(resultado.origem1());
         Map<String, List<String>> datas2 = datasPorExame(resultado.origem2());
+        String nome1 = nomeArquivo(resultado.origem1());
+        String nome2 = nomeArquivo(resultado.origem2());
 
         for (NomeIgual igual : resultado.iguais()) {
             pacientesPareados.add(igual.normalizado());
             linhas.addAll(conferir(igual.normalizado(), igual.normalizado(), igual.nome1(),
-                    igual.exames1(), igual.exames2(), datas1, datas2, limiar));
+                    igual.exames1(), igual.exames2(), datas1, datas2, limiar, nome1, nome2));
         }
 
         for (ParSemelhante par : resultado.semelhantes()) {
@@ -69,13 +71,13 @@ public final class ConferenciaExames {
             pacientesPareados.add(chave1);
             pacientesPareados.add(chave2);
             linhas.addAll(conferir(chave1, chave2, par.nome1(),
-                    par.exames1(), par.exames2(), datas1, datas2, limiar));
+                    par.exames1(), par.exames2(), datas1, datas2, limiar, nome1, nome2));
         }
 
         linhas.addAll(somenteEmUmArquivo(resultado.somente1(), pacientesPareados,
-                "Não consta no arquivo 2"));
+                "Não consta no arquivo " + nome2));
         linhas.addAll(somenteEmUmArquivo(resultado.somente2(), pacientesPareados,
-                "Não consta no arquivo 1"));
+                "Não consta no arquivo " + nome1));
 
         linhas.sort(Comparator
                 .comparing((ConferenciaExame c) -> NormalizadorNome.normalizar(c.paciente()))
@@ -107,7 +109,9 @@ public final class ConferenciaExames {
                                                    List<String> exames2,
                                                    Map<String, List<String>> datas1,
                                                    Map<String, List<String>> datas2,
-                                                   double limiar) {
+                                                   double limiar,
+                                                   String nome1,
+                                                   String nome2) {
         List<String> primeiro = limpar(exames1);
         List<String> segundo = limpar(exames2);
         Map<Integer, Par> pareados = parear(primeiro, segundo, limiar);
@@ -124,12 +128,12 @@ public final class ConferenciaExames {
             List<String> datasDoPrimeiro = datas(datas1, paciente1, exame);
             if (par == null) {
                 linhas.add(new ConferenciaExame(paciente, exame, false,
-                        "Não consta no arquivo 2", Datas.texto(datasDoPrimeiro)));
+                        "Não consta no arquivo " + nome2, Datas.texto(datasDoPrimeiro)));
             } else {
                 usadosNoSegundo.add(par.indice());
                 List<String> datasDoSegundo = datas(datas2, paciente2, segundo.get(par.indice()));
                 linhas.add(new ConferenciaExame(paciente, exame, true,
-                        motivoConfirmado(exame, segundo.get(par.indice()), par.similaridade(), false),
+                        motivoConfirmado(exame, segundo.get(par.indice()), par.similaridade(), nome2),
                         Datas.comparacao(datasDoPrimeiro, datasDoSegundo)));
             }
         }
@@ -143,11 +147,11 @@ public final class ConferenciaExames {
             List<String> datasDoSegundo = datas(datas2, paciente2, exame);
             if (par == null) {
                 linhas.add(new ConferenciaExame(paciente, exame, false,
-                        "Não consta no arquivo 1", Datas.texto(datasDoSegundo)));
+                        "Não consta no arquivo " + nome1, Datas.texto(datasDoSegundo)));
             } else {
                 List<String> datasDoPrimeiro = datas(datas1, paciente1, primeiro.get(par.indice()));
                 linhas.add(new ConferenciaExame(paciente, exame, true,
-                        motivoConfirmado(exame, primeiro.get(par.indice()), par.similaridade(), true),
+                        motivoConfirmado(exame, primeiro.get(par.indice()), par.similaridade(), nome1),
                         Datas.comparacao(datasDoPrimeiro, datasDoSegundo)));
             }
         }
@@ -227,19 +231,29 @@ public final class ConferenciaExames {
     }
 
     private static String motivoConfirmado(String exame, String contraparte, double similaridade,
-                                           boolean contraparteNoArquivo1) {
+                                           String arquivoContraparte) {
         String normalizado = NormalizadorNome.normalizar(exame);
         if (normalizado.equals(NormalizadorNome.normalizar(contraparte))) {
             return "Confirmado nos dois arquivos";
         }
-        String arquivo = contraparteNoArquivo1 ? "arquivo 1" : "arquivo 2";
         if (SimilaridadeExame.canonico(exame).equals(SimilaridadeExame.canonico(contraparte))) {
             return String.format(Locale.ROOT,
-                    "Confirmado nos dois arquivos — equivalente no %s: \"%s\"", arquivo, contraparte);
+                    "Confirmado nos dois arquivos — equivalente em %s: \"%s\"",
+                    arquivoContraparte, contraparte);
         }
         return String.format(Locale.ROOT,
-                "Confirmado nos dois arquivos — no %s: \"%s\" (%.0f%% de semelhança)",
-                arquivo, contraparte, similaridade * 100.0);
+                "Confirmado nos dois arquivos — em %s: \"%s\" (%.0f%% de semelhança)",
+                arquivoContraparte, contraparte, similaridade * 100.0);
+    }
+
+    /** Nome do arquivo usado nas mensagens; a base congelada não tem arquivo real. */
+    private static String nomeArquivo(FonteNomes fonte) {
+        if (fonte == null || fonte.arquivo() == null
+                || fonte.arquivo().getFileName() == null) {
+            return "arquivo";
+        }
+        String nome = fonte.arquivo().getFileName().toString();
+        return "resultado-anterior.csv".equals(nome) ? "Resultado anterior" : nome;
     }
 
     private static double similaridade(String exame1, String exame2) {

@@ -47,6 +47,8 @@ class ConferenciaExamesTest {
         ConferenciaExame linha = linhas.get(0);
         assertTrue(linha.feito());
         assertTrue(linha.motivo().contains("HEMOGRAMA COMPLETA"));
+        assertTrue(linha.motivo().contains("b.csv"));
+        assertFalse(linha.motivo().contains("arquivo 2"));
         assertTrue(linha.motivo().contains("semelhança")
                 || linha.motivo().contains("equivalente"));
     }
@@ -66,11 +68,11 @@ class ConferenciaExamesTest {
         ConferenciaExame torax = procurar(linhas, "Bruno Carvalho", "RADIOGRAFIA DE TORAX").orElseThrow();
         assertFalse(torax.feito());
         assertEquals("Não", torax.feitoTexto());
-        assertEquals("Não consta no arquivo 2", torax.motivo());
+        assertEquals("Não consta no arquivo b.csv", torax.motivo());
 
         ConferenciaExame eletro = procurar(linhas, "Bruno Carvalho", "ELETROCARDIOGRAMA").orElseThrow();
         assertFalse(eletro.feito());
-        assertEquals("Não consta no arquivo 1", eletro.motivo());
+        assertEquals("Não consta no arquivo a.csv", eletro.motivo());
     }
 
     @Test
@@ -85,11 +87,11 @@ class ConferenciaExamesTest {
         assertEquals(2, linhas.size());
         ConferenciaExame ana = procurar(linhas, "Ana Paula", "HEMOGRAMA COMPLETO").orElseThrow();
         assertFalse(ana.feito());
-        assertEquals("Não consta no arquivo 2", ana.motivo());
+        assertEquals("Não consta no arquivo b.csv", ana.motivo());
 
         ConferenciaExame carlos = procurar(linhas, "Carlos Pereira", "HEMOGRAMA COMPLETO").orElseThrow();
         assertFalse(carlos.feito());
-        assertEquals("Não consta no arquivo 1", carlos.motivo());
+        assertEquals("Não consta no arquivo a.csv", carlos.motivo());
     }
 
     @Test
@@ -170,6 +172,21 @@ class ConferenciaExamesTest {
                 .orElseThrow().data());
         assertEquals("03/09/2026", procurar(linhas, "Carlos Pereira", "HEMOGRAMA COMPLETO")
                 .orElseThrow().data());
+    }
+
+    @Test
+    void usaResultadoAnteriorComoNomeDaBaseCongelada() {
+        FonteNomes base = fonte("resultado-anterior.csv",
+                new String[]{"Ana Paula", "HEMOGRAMA COMPLETO", "SUS"});
+        FonteNomes novo = fonte("novo.csv",
+                new String[]{"Ana Paula", "ELETROCARDIOGRAMA", "SUS"});
+
+        List<ConferenciaExame> linhas = conferir(base, novo);
+
+        assertTrue(linhas.stream().anyMatch(linha ->
+                "Não consta no arquivo novo.csv".equals(linha.motivo())));
+        assertTrue(linhas.stream().anyMatch(linha ->
+                "Não consta no arquivo Resultado anterior".equals(linha.motivo())));
     }
 
     @Test

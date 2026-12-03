@@ -15,7 +15,7 @@
 | Execução de comandos externos | Não existe no código |
 | Desserialização Java / SQL | Não utilizados |
 | Envio de dados pela rede | Não existe; arquivos são processados localmente |
-| Testes automatizados | **144** passando, 0 falhas |
+| Testes automatizados | **145** passando, 0 falhas |
 | Conexões de rede observadas em execução | **Nenhuma** conexão remota |
 
 A validação foi feita por revisão do código, análise das dependências com a base
@@ -148,7 +148,7 @@ os 37 artefatos de execução não apresentaram vulnerabilidades conhecidas.
 
 ### Resultado da última execução (03/12/2026)
 
-- **Testes:** 144 executados, 0 falhas.
+- **Testes:** 145 executados, 0 falhas.
 - **Dependências:** 37 artefatos de runtime distintos consultados no OSV; 0
   vulnerabilidades conhecidas.
 - **Rede:** uma comparação CSV + CSV e uma conversão de PDF de 57 páginas foram
