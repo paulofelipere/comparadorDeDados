@@ -146,6 +146,8 @@ O botão **Exportar consolidado...** grava apenas essa visão em **XLSX**, **HTM
 ou **TXT**. Para liberar o consolidado, as duas comparações precisam usar o mesmo
 arquivo-base (mesma aba e mesma coluna).
 
+![Janela do consolidado dos três arquivos](docs/interface-consolidado-3.png)
+
 ### Opções avançadas
 
 ![Opções avançadas](docs/interface-opcoes.png)
@@ -246,8 +248,6 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
 ![Novo arquivo e aba no resultado congelado](docs/interface-congelado-box.png)
 
 ![Dados consolidados dos arquivos comparados](docs/interface-consolidado.png)
-
-![Consolidado com dois arquivos](docs/interface-consolidado-2.png)
 
 ### Conferência de exames
 

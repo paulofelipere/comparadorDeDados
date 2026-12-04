@@ -25,7 +25,6 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -78,8 +77,8 @@ public final class JanelaBase extends JFrame {
         montarInterface();
         setIconImage(JanelaComparador.criarIcone());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(820, 560));
-        setSize(940, 620);
+        setMinimumSize(new Dimension(820, 500));
+        setSize(940, 520);
         setLocationRelativeTo(null);
     }
 
@@ -113,7 +112,7 @@ public final class JanelaBase extends JFrame {
 
     private void montarInterface() {
         JPanel raiz = new JPanel(new BorderLayout(0, 12));
-        raiz.setBorder(BorderFactory.createEmptyBorder(16, 18, 12, 18));
+        raiz.setBorder(BorderFactory.createEmptyBorder(18, 20, 14, 20));
         raiz.add(criarCabecalho(), BorderLayout.NORTH);
         raiz.add(criarCorpo(), BorderLayout.CENTER);
         raiz.add(criarRodape(), BorderLayout.SOUTH);
@@ -143,79 +142,123 @@ public final class JanelaBase extends JFrame {
     }
 
     private JPanel criarCorpo() {
-        JPanel corpo = new JPanel();
-        corpo.setLayout(new BoxLayout(corpo, BoxLayout.Y_AXIS));
+        JPanel corpo = new JPanel(new GridBagLayout());
         corpo.setOpaque(false);
-        corpo.add(criarPainelBase());
-        corpo.add(Box.createVerticalStrut(10));
-        corpo.add(criarPainelArquivos());
-        corpo.add(Box.createVerticalStrut(10));
-        corpo.add(criarPainelConsolidado());
-        corpo.add(Box.createVerticalGlue());
+
+        GridBagConstraints restricoes = new GridBagConstraints();
+        restricoes.gridx = 0;
+        restricoes.weightx = 1;
+        restricoes.fill = GridBagConstraints.HORIZONTAL;
+        restricoes.anchor = GridBagConstraints.NORTHWEST;
+
+        restricoes.gridy = 0;
+        restricoes.insets = new Insets(0, 0, 8, 0);
+        corpo.add(criarPainelBase(), restricoes);
+
+        restricoes.gridy = 1;
+        corpo.add(criarPainelArquivos(), restricoes);
+
+        restricoes.gridy = 2;
+        restricoes.insets = new Insets(0, 0, 0, 0);
+        corpo.add(criarPainelConsolidado(), restricoes);
+
+        restricoes.gridy = 3;
+        restricoes.weighty = 1;
+        restricoes.fill = GridBagConstraints.BOTH;
+        corpo.add(Box.createVerticalGlue(), restricoes);
         return corpo;
     }
 
     private JPanel criarPainelBase() {
-        JPanel painel = new JPanel(new BorderLayout(0, 5));
-        painel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(BORDA), "1. Arquivo-base"));
+        JPanel painel = new JPanel(new GridBagLayout());
+        painel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(BORDA), "1. Arquivo-base"),
+                BorderFactory.createEmptyBorder(4, 6, 6, 6)));
 
         campoBase.setEditable(false);
         campoBase.setToolTipText("Arquivo de referência usado nas duas comparações.");
         JButton escolher = new JButton("Escolher arquivo-base...");
         escolher.addActionListener(evento -> escolherBase());
 
-        JPanel linha = new JPanel(new BorderLayout(8, 0));
-        linha.add(new JLabel("Arquivo-base:"), BorderLayout.WEST);
-        linha.add(campoBase, BorderLayout.CENTER);
-        linha.add(escolher, BorderLayout.EAST);
-        painel.add(linha, BorderLayout.CENTER);
+        GridBagConstraints restricoes = new GridBagConstraints();
+        restricoes.insets = new Insets(4, 2, 2, 2);
+        restricoes.anchor = GridBagConstraints.WEST;
+        restricoes.fill = GridBagConstraints.HORIZONTAL;
+
+        restricoes.gridy = 0;
+        restricoes.gridx = 0;
+        restricoes.weightx = 0;
+        painel.add(new JLabel("Arquivo-base:"), restricoes);
+
+        restricoes.gridx = 1;
+        restricoes.weightx = 1;
+        painel.add(campoBase, restricoes);
+
+        restricoes.gridx = 2;
+        restricoes.weightx = 0;
+        restricoes.fill = GridBagConstraints.NONE;
+        painel.add(escolher, restricoes);
 
         JLabel dica = new JLabel(
                 "O arquivo-base é a referência. Os outros dois arquivos serão comparados com ele.");
         dica.setForeground(TEXTO_SUAVE);
         dica.setFont(dica.getFont().deriveFont(11f));
-        painel.add(dica, BorderLayout.SOUTH);
+        restricoes.gridy = 1;
+        restricoes.gridx = 0;
+        restricoes.gridwidth = 3;
+        restricoes.weightx = 1;
+        restricoes.insets = new Insets(2, 2, 0, 2);
+        restricoes.fill = GridBagConstraints.HORIZONTAL;
+        painel.add(dica, restricoes);
         return painel;
     }
 
     private JPanel criarPainelArquivos() {
         JPanel painel = new JPanel(new GridBagLayout());
-        painel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(BORDA), "2. Arquivos para comparar com a base"));
+        painel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(BORDA),
+                        "2. Arquivos para comparar com a base"),
+                BorderFactory.createEmptyBorder(4, 6, 6, 6)));
 
         GridBagConstraints restricoes = new GridBagConstraints();
-        restricoes.insets = new Insets(4, 4, 4, 4);
+        restricoes.insets = new Insets(4, 2, 2, 2);
         restricoes.anchor = GridBagConstraints.WEST;
         restricoes.fill = GridBagConstraints.HORIZONTAL;
-        restricoes.weightx = 1;
 
         for (int i = 0; i < 2; i++) {
             final int indice = i;
 
-            restricoes.gridy = i * 2;
+            restricoes.gridy = i * 3;
             restricoes.gridx = 0;
             restricoes.weightx = 0;
             painel.add(new JLabel("Arquivo " + (i + 1) + ":"), restricoes);
 
             campos[i].setEditable(false);
             campos[i].setToolTipText("Arquivo comparado individualmente com o arquivo-base.");
-            campos[i].setColumns(40);
+            campos[i].setColumns(32);
             restricoes.gridx = 1;
             restricoes.weightx = 1;
             painel.add(campos[i], restricoes);
 
             restricoes.gridx = 2;
             restricoes.weightx = 0;
+            restricoes.fill = GridBagConstraints.NONE;
+            botoesArquivos[i].setPreferredSize(
+                    new Dimension(178, botoesArquivos[i].getPreferredSize().height));
             botoesArquivos[i].addActionListener(evento -> escolherArquivo(indice));
             painel.add(botoesArquivos[i], restricoes);
 
             rotulosArquivos[i].setText("Nenhum arquivo selecionado.");
             rotulosArquivos[i].setForeground(TEXTO_SUAVE);
             rotulosArquivos[i].setFont(rotulosArquivos[i].getFont().deriveFont(11f));
-            restricoes.gridy = i * 2 + 1;
+            restricoes.gridy = i * 3 + 1;
             restricoes.gridx = 1;
             restricoes.gridwidth = 2;
+            restricoes.weightx = 1;
+            restricoes.fill = GridBagConstraints.HORIZONTAL;
+            restricoes.insets = new Insets(0, 2, i == 0 ? 8 : 2, 2);
             painel.add(rotulosArquivos[i], restricoes);
             restricoes.gridwidth = 1;
         }
@@ -223,9 +266,11 @@ public final class JanelaBase extends JFrame {
     }
 
     private JPanel criarPainelConsolidado() {
-        JPanel painel = new JPanel(new BorderLayout(8, 4));
-        painel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(BORDA), "3. Consolidado"));
+        JPanel painel = new JPanel(new GridBagLayout());
+        painel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(BORDA), "3. Consolidado"),
+                BorderFactory.createEmptyBorder(4, 6, 6, 6)));
 
         botaoConsolidado.setFont(botaoConsolidado.getFont().deriveFont(Font.BOLD));
         botaoConsolidado.setToolTipText(
@@ -233,19 +278,30 @@ public final class JanelaBase extends JFrame {
         botaoConsolidado.addActionListener(evento -> abrirConsolidado());
 
         dicaConsolidado.setForeground(TEXTO_SUAVE);
+        dicaConsolidado.setFont(dicaConsolidado.getFont().deriveFont(11f));
         dicaConsolidado.setText("Compare os dois arquivos para liberar o consolidado.");
 
-        JPanel esquerda = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        esquerda.setOpaque(false);
-        esquerda.add(botaoConsolidado);
+        GridBagConstraints restricoes = new GridBagConstraints();
+        restricoes.gridx = 0;
+        restricoes.weightx = 0;
+        restricoes.anchor = GridBagConstraints.WEST;
+        restricoes.fill = GridBagConstraints.NONE;
 
-        painel.add(esquerda, BorderLayout.NORTH);
-        painel.add(dicaConsolidado, BorderLayout.SOUTH);
+        restricoes.gridy = 0;
+        restricoes.insets = new Insets(4, 2, 3, 2);
+        painel.add(botaoConsolidado, restricoes);
+
+        restricoes.gridy = 1;
+        restricoes.weightx = 1;
+        restricoes.fill = GridBagConstraints.HORIZONTAL;
+        restricoes.insets = new Insets(0, 2, 0, 2);
+        painel.add(dicaConsolidado, restricoes);
         return painel;
     }
 
     private JPanel criarRodape() {
         JPanel painel = new JPanel(new BorderLayout());
+        painel.setBorder(BorderFactory.createEmptyBorder(6, 2, 0, 2));
         rotuloStatus.setForeground(TEXTO_SUAVE);
         painel.add(rotuloStatus, BorderLayout.WEST);
         return painel;

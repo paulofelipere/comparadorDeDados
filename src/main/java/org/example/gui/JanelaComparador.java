@@ -67,6 +67,7 @@ import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.plaf.basic.BasicTabbedPaneUI;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
@@ -218,6 +219,8 @@ public final class JanelaComparador extends JFrame {
     private final Map<Component, JTextField> filtrosPorPainel = new LinkedHashMap<>();
 
     private JMenuItem menuExportar;
+    private JPanel painelSuperior;
+    private JPanel painelResultado;
     private JPanel painelFormulario;
     private ConsolidadoNomes consolidadoExibido;
     private Consumer<ResultadoComparacao> aoExibirResultado;
@@ -316,8 +319,8 @@ public final class JanelaComparador extends JFrame {
         this.consolidadoExibido = consolidado;
         this.comparacaoAtual = comparacoes;
         setFecharSemSair(true);
-        if (painelFormulario != null) {
-            painelFormulario.setVisible(false);
+        if (painelSuperior != null) {
+            painelSuperior.setVisible(false);
         }
         botaoComparar.setVisible(false);
         botaoAdicionar.setVisible(false);
@@ -331,11 +334,60 @@ public final class JanelaComparador extends JFrame {
         abas.removeAll();
         adicionarAbaConsolidado(consolidado);
         abas.setSelectedIndex(0);
+        ocultarCabecalhoDasAbas();
+
+        if (painelResultado != null) {
+            painelResultado.removeAll();
+            painelResultado.add(criarCabecalhoConsolidado(consolidado), BorderLayout.NORTH);
+            painelResultado.add(abas, BorderLayout.CENTER);
+            painelResultado.revalidate();
+            painelResultado.repaint();
+        }
+
         rotuloDetalhes.setText("Consolidado dos três arquivos: "
                 + consolidado.linhas().size() + " paciente(s).");
         rotuloStatus.setText("Consolidado gerado a partir do arquivo-base e dos dois arquivos comparados.");
         setTitle("Consolidado — " + TITULO);
+        setMinimumSize(new Dimension(900, 600));
         setJMenuBar(null);
+    }
+
+    private JPanel criarCabecalhoConsolidado(ConsolidadoNomes consolidado) {
+        JPanel barra = new JPanel(new BorderLayout(12, 0));
+        barra.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+
+        JPanel textos = new JPanel();
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        textos.setOpaque(false);
+
+        JLabel titulo = new JLabel("Consolidado dos três arquivos");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 17f));
+
+        JLabel subtitulo = new JLabel(consolidado.linhas().size() + " paciente(s) • "
+                + String.join(" + ", consolidado.nomesOrigens()));
+        subtitulo.setForeground(TEXTO_SUAVE);
+        subtitulo.setFont(subtitulo.getFont().deriveFont(11f));
+        subtitulo.setToolTipText(String.join("\n", consolidado.nomesOrigens()));
+
+        textos.add(titulo);
+        textos.add(Box.createVerticalStrut(2));
+        textos.add(subtitulo);
+
+        barra.add(textos, BorderLayout.WEST);
+        barra.add(botaoExportar, BorderLayout.EAST);
+        return barra;
+    }
+
+    /** Remove a faixa de abas; a janela do consolidado tem apenas um conteúdo. */
+    private void ocultarCabecalhoDasAbas() {
+        abas.setUI(new BasicTabbedPaneUI() {
+            @Override
+            protected int calculateTabAreaHeight(int tabPlacement, int horizRunCount,
+                                                 int maxTabHeight) {
+                return 0;
+            }
+        });
+        abas.setBorder(null);
     }
 
     static void configurarAparencia() {
@@ -387,8 +439,10 @@ public final class JanelaComparador extends JFrame {
     private void montarInterface() {
         JPanel raiz = new JPanel(new BorderLayout(0, 12));
         raiz.setBorder(BorderFactory.createEmptyBorder(14, 16, 8, 16));
-        raiz.add(criarPainelSuperior(), BorderLayout.NORTH);
-        raiz.add(criarPainelResultado(), BorderLayout.CENTER);
+        painelSuperior = criarPainelSuperior();
+        painelResultado = criarPainelResultado();
+        raiz.add(painelSuperior, BorderLayout.NORTH);
+        raiz.add(painelResultado, BorderLayout.CENTER);
         raiz.add(criarBarraStatus(), BorderLayout.SOUTH);
         setContentPane(raiz);
         setJMenuBar(criarMenu());
