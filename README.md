@@ -23,6 +23,8 @@ O programa foi feito para responder perguntas como:
   com botões de anterior/próximo.
 - **Vários arquivos**: botão **Adicionar arquivo...** para incluir mais arquivos; cada arquivo
   adicional é comparado com o **Arquivo 1 (referência)**.
+- **Arquivo-base com duas comparações independentes**: a tela inicial recebe o arquivo-base e
+  abre cada um dos dois arquivos em uma janela própria, comparada individualmente com a base.
 - **Conversão de PDF para XLSX**: extrai tabelas de PDFs e gera uma planilha contínua, pelo menu
   da janela ou pela linha de comando.
 - **OCR embutido**: PDFs escaneados (somente imagem) também são processados com Tesseract.
@@ -81,7 +83,7 @@ O Maven gera o jar executável `target/leituracsv.jar` com todas as dependência
 
 ## Interface gráfica
 
-![Interface gráfica com a conferência de exames](docs/interface.png)
+![Tela inicial com o arquivo-base e os dois arquivos](docs/interface-base.png)
 
 Abra a janela executando o jar **sem argumentos**:
 
@@ -92,10 +94,20 @@ java -jar target\leituracsv.jar
 Ou, no IntelliJ IDEA, execute a configuração **Interface gráfica** (ou a classe `Main` sem
 argumentos).
 
-A janela permite:
+A tela inicial permite:
 
-- escolher os dois arquivos pelos botões **Procurar...** ou **arrastar os arquivos**
-  para os campos;
+- escolher o **arquivo-base** pelo botão **Escolher arquivo-base...**;
+- escolher dois arquivos com **Escolher e comparar...**; cada um abre em uma
+  **janela de comparação separada**, já com o arquivo-base como referência;
+- acompanhar, na tela inicial, quantos registros foram comparados em cada janela;
+- abrir o **consolidado dos três arquivos** quando as duas comparações terminarem.
+
+### Janela de comparação
+
+Cada arquivo escolhido abre uma janela própria, com o arquivo-base já preenchido no
+**Arquivo 1** e o arquivo escolhido no **Arquivo 2**. A comparação começa automaticamente,
+mas pode ser refeita após ajustar as opções. A janela permite:
+
 - escolher o **tipo de cada arquivo** na lista ao lado do campo: **Automático**, **CSV** ou
   **XLSX** — assim é possível comparar CSV com CSV, XLSX com XLSX ou um de cada;
 - navegar pelas abas de cada planilha nas listas **Aba 1** e **Aba 2**, usando os botões
@@ -112,12 +124,27 @@ A janela permite:
   **Convênios**, **Só em <arquivo>**, **Nomes semelhantes**, **Nomes duplicados** e, no modo
   congelado, **Resultado final**, com ordenação pelas colunas. Os títulos das colunas usam o
   nome do arquivo no lugar de **Arquivo 1/2** e **Exames 1/2**;
-- visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças.
+- visualizar os **exames** e **convênios** de cada lado nas tabelas e nas diferenças;
 - exportar o relatório em **XLSX**, **HTML**, **CSV** ou **TXT**;
-- converter PDF em XLSX pelo menu **Ferramentas → Converter PDF em XLSX...**.
+- converter PDF em XLSX pelo menu **Ferramentas → Converter PDF em XLSX...**;
+- fechar a janela sem encerrar o programa.
 
 Atalhos: `Ctrl+O` escolhe o arquivo 1, `Ctrl+Shift+O` escolhe o arquivo 2, `Ctrl+E` exporta o
 relatório e `Enter` dispara a comparação.
+
+### Consolidado dos três arquivos
+
+Quando as duas comparações terminam, a tela inicial libera o botão
+**Abrir consolidado dos três arquivos**. Ele reúne, em uma janela própria:
+
+- uma linha por paciente;
+- os **exames** de cada origem, com etiquetas coloridas;
+- os **convênios** e as **datas** em colunas separadas por arquivo;
+- uma legenda com a cor de cada arquivo.
+
+O botão **Exportar consolidado...** grava apenas essa visão em **XLSX**, **HTML**, **CSV**
+ou **TXT**. Para liberar o consolidado, as duas comparações precisam usar o mesmo
+arquivo-base (mesma aba e mesma coluna).
 
 ### Opções avançadas
 
@@ -142,10 +169,11 @@ parte principal da janela.
 
 ![Vários arquivos na janela](docs/interface-multiplos.png)
 
-Use o botão **Adicionar arquivo...** para incluir um ou vários arquivos de uma vez. Eles aparecem
-na lista **Arquivos adicionais** e podem ser removidos pelo botão **Remover**.
+Dentro de uma janela de comparação, use o botão **Adicionar arquivo...** para incluir um ou
+vários arquivos de uma vez. Eles aparecem na lista **Arquivos adicionais** e podem ser removidos
+pelo botão **Remover**.
 
-- O **Arquivo 1** é a referência.
+- O **Arquivo 1** é a referência (o arquivo-base da tela inicial).
 - O **Arquivo 2** e todos os arquivos adicionais são comparados com o Arquivo 1.
 - O seletor **Comparação** mostra cada par verificado (`1 x 2`, `1 x 3`, ...), permitindo navegar
   pelos resultados.

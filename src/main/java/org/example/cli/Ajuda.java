@@ -16,7 +16,7 @@ public final class Ajuda {
 
                 Uso:
                   java -jar leituracsv.jar
-                  java -jar leituracsv.jar --gui [arquivo1 arquivo2]
+                  java -jar leituracsv.jar --gui [arquivo-base arquivo1 arquivo2]
                   java -jar leituracsv.jar <arquivo1> <arquivo2> [opções]
                   java -jar leituracsv.jar --converter-pdf <entrada.pdf> [saida.xlsx]
 
@@ -29,10 +29,10 @@ public final class Ajuda {
                 Se os arquivos tiverem colunas de Exame e Convênio/Plano (ou Categoria),
                 esses dados também são comparados e exibidos automaticamente.
 
-                Na janela, as abas de cada XLSX são listadas nos campos Aba 1/Aba 2 e
-                podem ser navegadas com os botões < e >. O botão Adicionar arquivo...
-                inclui mais arquivos, que são comparados com o Arquivo 1 (referência).
-                O menu Ferramentas → Converter PDF em XLSX... abre o conversor de PDF.
+                Na janela, escolha o arquivo-base e depois os dois arquivos que serão
+                comparados individualmente com ele; cada um abre em uma janela separada.
+                O botão de consolidado reúne os três arquivos. O menu Ferramentas →
+                Converter PDF em XLSX... abre o conversor de PDF.
                 No modo console, a comparação é entre dois arquivos por execução.
 
                 Opções:

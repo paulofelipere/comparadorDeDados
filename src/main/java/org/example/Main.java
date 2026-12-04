@@ -1,6 +1,6 @@
 package org.example;
 
-import org.example.gui.JanelaComparador;
+import org.example.gui.JanelaBase;
 import org.example.pdf.ConversorPdfCli;
 import org.example.util.LimpezaTemporarios;
 
@@ -26,7 +26,7 @@ public class Main {
                 System.err.println("Use o modo console: java -jar leituracsv.jar <arquivo.csv> <arquivo.xlsx>");
                 System.exit(2);
             }
-            JanelaComparador.abrir(args);
+            JanelaBase.abrir(args);
             return;
         }
 

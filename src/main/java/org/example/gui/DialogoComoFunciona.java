@@ -54,6 +54,7 @@ public final class DialogoComoFunciona extends JDialog {
         raiz.add(cabecalho, BorderLayout.NORTH);
 
         JTabbedPane abas = new JTabbedPane();
+        abas.addTab("Arquivo-base", criarAba(conteudoArquivoBase()));
         abas.addTab("Comparação", criarAba(conteudoComparacao()));
         abas.addTab("Resultados", criarAba(conteudoResultados()));
         abas.addTab("Abas do resultado", criarAba(conteudoAbas()));
@@ -95,14 +96,52 @@ public final class DialogoComoFunciona extends JDialog {
                 + "</body></html>";
     }
 
+    private static String conteudoArquivoBase() {
+        return html("""
+                <h2>Arquivo-base e dois comparadores</h2>
+                <p>O programa trabalha com um <b>arquivo-base</b> e mais dois arquivos
+                comparados individualmente com ele.</p>
+
+                <h3>1. Escolha o arquivo-base</h3>
+                <p>Na tela inicial, clique em <b>Escolher arquivo-base...</b>. Ele será a
+                referência das duas comparações.</p>
+
+                <h3>2. Adicione os dois arquivos</h3>
+                <p>Use <b>Escolher e comparar...</b> nos campos <b>Arquivo 1</b> e
+                <b>Arquivo 2</b>. Cada arquivo abre em uma <b>janela de comparação
+                separada</b>, já com o arquivo-base como referência. As duas janelas são
+                independentes: em cada uma você pode escolher a aba da planilha, ajustar
+                colunas e conferir os resultados.</p>
+
+                <h3>3. Gere o consolidado</h3>
+                <p>Quando as duas comparações terminarem, o botão
+                <b>Abrir consolidado dos três arquivos</b> fica disponível. Ele reúne o
+                arquivo-base e os dois arquivos comparados em uma única visão, com os
+                exames, convênios e datas de cada origem.</p>
+                <p>No consolidado, use <b>Exportar consolidado...</b> para salvar a visão
+                em XLSX, HTML, CSV ou TXT.</p>
+
+                <h3>Observações</h3>
+                <ul>
+                <li>O arquivo-base precisa ser o mesmo nas duas comparações (mesma aba e
+                mesma coluna) para liberar o consolidado.</li>
+                <li>Para trocar o arquivo-base, escolha outro; as duas comparações são
+                reiniciadas.</li>
+                <li>Use <b>Recomeçar</b> no menu <b>Arquivo</b> para limpar tudo e começar
+                de novo.</li>
+                </ul>
+                """);
+    }
+
     private static String conteudoComparacao() {
         return html("""
                 <h2>Comparar arquivos</h2>
                 <p>O programa compara nomes de pacientes ou registros entre arquivos CSV e XLSX.</p>
 
-                <h3>1. Escolha os arquivos</h3>
-                <p>Selecione dois arquivos CSV, duas planilhas XLSX ou um de cada tipo.
-                Você também pode arrastar os arquivos para os campos.</p>
+                <h3>1. Confira os arquivos</h3>
+                <p>Na janela de comparação, o <b>arquivo-base</b> já vem preenchido no
+                <b>Arquivo 1</b>. O <b>Arquivo 2</b> é o arquivo escolhido na tela inicial.
+                Você pode trocar os arquivos e arrastar outros para os campos.</p>
 
                 <h3>2. Confira o tipo, a aba e a coluna de nomes</h3>
                 <p>O tipo é identificado pela extensão, mas pode ser escolhido manualmente.
@@ -111,9 +150,11 @@ public final class DialogoComoFunciona extends JDialog {
                 informe o nome ou o número da coluna, começando em 1.</p>
 
                 <h3>3. Clique em Comparar</h3>
-                <p>Os nomes são comparados sem acentos, sem diferença de maiúsculas/minúsculas
-                e sem espaços extras. Nomes parecidos, como erros de digitação ou sobrenomes
-                adicionais, aparecem na aba <b>Nomes semelhantes</b>.</p>
+                <p>A comparação começa automaticamente ao abrir a janela, mas você pode
+                ajustar as opções e clicar em <b>Comparar</b> novamente. Os nomes são
+                comparados sem acentos, sem diferença de maiúsculas/minúsculas e sem espaços
+                extras. Nomes parecidos, como erros de digitação ou sobrenomes adicionais,
+                aparecem na aba <b>Nomes semelhantes</b>.</p>
 
                 <h3>Opções avançadas</h3>
                 <p><b>Semelhança de nomes (%)</b> controla o quanto dois nomes podem diferir para

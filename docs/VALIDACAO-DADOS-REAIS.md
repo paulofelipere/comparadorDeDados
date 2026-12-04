@@ -10,6 +10,11 @@
 A validação foi feita nos dois modos: **normal (2 arquivos)** e **congelado (2 + 1)**.
 Também foram gerados relatórios XLSX, HTML, CSV e TXT para conferir a exportação.
 
+> **Atualização (04/12/2026):** a coluna **Atividade** passou a ser reconhecida como exame.
+> O arquivo TOTVS possui essa coluna com valores genéricos (por exemplo, `RX GERAL`), então
+> os exames agora são comparados. Os números históricos desta página refletem a validação
+> anterior; os resultados do novo fluxo de arquivo-base estão no fim do documento.
+
 ## Leitura dos arquivos
 
 | Arquivo | Registros | Nomes distintos | Exames | Convênios |
@@ -21,7 +26,8 @@ Também foram gerados relatórios XLSX, HTML, CSV e TXT para conferir a exporta�
 - Abas e colunas de nomes detectadas corretamente:
   - `Atendimentos` / `Paciente` nos dois primeiros;
   - `Sheet` / `Nome Paciente` no TOTVS.
-- O TOTVS não possui coluna de exames, então exames não são comparados nesse modo.
+- O TOTVS tem a coluna **Atividade**, com valores genéricos como `RX GERAL`; na validação
+  original ela não era tratada como exame.
 
 ## Modo normal: RX Geral × Unit Rx
 
@@ -162,3 +168,25 @@ Todas passaram.
 
 - **130 testes automatizados** passando.
 - Build: **BUILD SUCCESS**.
+
+## Novo fluxo: arquivo-base e dois comparadores (04/12/2026)
+
+Validação com o arquivo-base **TOTVS** e os dois arquivos comparados individualmente.
+
+| Comparação | Iguais | Grafia diferente | Dados diferentes | Só na base | Só no arquivo | Semelhantes | Duplicados base/arquivo |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TOTVS × RX Geral | 727 | 14 | 727 | 80 | 78 | 43 | 7 / 0 |
+| TOTVS × Unit Rx | 725 | 9 | 725 | 82 | 140 | 65 | 7 / 0 |
+
+- **Consolidado:** 3 origens (`TOTVS`, `RX Geral`, `Unit Rx`), **887 pacientes**.
+- Colunas: `Nome`, `Exames`, `Convênio 1..3`, `Data 1..2`.
+- Datas presentes nas origens TOTVS e Unit Rx; RX Geral não tem datas preenchidas.
+- Exportação XLSX gerada com uma única aba **Consolidado**, com exames em linhas separadas,
+  células mescladas e legenda de cores.
+- Nenhuma exceção durante as duas comparações ou durante a consolidação/exportação.
+- **146 testes automatizados** passando, incluindo o novo teste do fluxo de arquivo-base.
+
+> **Observação:** como a coluna `Atividade` do TOTVS é genérica (`RX GERAL`), todos os nomes
+> iguais aparecem com “dados diferentes” na comparação de exames. Isso é esperado com a regra
+> atual, que reconhece `Atividade` como exame. Se `Atividade` for apenas uma categoria, ela
+> deve ser tratada de forma diferente para não gerar diferenças em massa.

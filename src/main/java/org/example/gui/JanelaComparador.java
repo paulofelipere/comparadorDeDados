@@ -89,6 +89,7 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Window;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -110,11 +111,13 @@ import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 /**
  * Janela principal da interface gráfica do comparador de nomes.
@@ -215,6 +218,10 @@ public final class JanelaComparador extends JFrame {
     private final Map<Component, JTextField> filtrosPorPainel = new LinkedHashMap<>();
 
     private JMenuItem menuExportar;
+    private JPanel painelFormulario;
+    private ConsolidadoNomes consolidadoExibido;
+    private Consumer<ResultadoComparacao> aoExibirResultado;
+    private boolean fecharSemSair;
     private ComparacaoMultipla comparacaoAtual;
     private ResultadoComparacao resultadoAtual;
     private FonteNomes baseCongelada;
@@ -268,7 +275,70 @@ public final class JanelaComparador extends JFrame {
         SwingUtilities.invokeLater(() -> new JanelaComparador(arquivo1, arquivo2).setVisible(true));
     }
 
-    private static void configurarAparencia() {
+    /** Abre uma janela somente com o consolidado já calculado. */
+    public static void abrirConsolidado(ConsolidadoNomes consolidado,
+                                        ComparacaoMultipla comparacoes,
+                                        Window dono) {
+        SwingUtilities.invokeLater(() -> {
+            JanelaComparador janela = new JanelaComparador(null, null);
+            janela.configurarModoConsolidado(consolidado, comparacoes);
+            janela.setLocationRelativeTo(dono);
+            janela.setVisible(true);
+        });
+    }
+
+    /** Executa a comparação assim que a janela estiver visível. */
+    public void compararAutomaticamente() {
+        SwingUtilities.invokeLater(this::comparar);
+    }
+
+    /** Avisa quando um resultado passa a ser exibido (inclusive ao trocar de aba). */
+    public void setAoExibirResultado(Consumer<ResultadoComparacao> ouvinte) {
+        this.aoExibirResultado = ouvinte;
+    }
+
+    /** Faz a janela ser fechada sem encerrar o programa (usado pelas janelas filhas). */
+    public void setFecharSemSair(boolean fecharSemSair) {
+        this.fecharSemSair = fecharSemSair;
+    }
+
+    /** Fecha esta janela, cancelando uma comparação em andamento. */
+    public void fechar() {
+        if (trabalhoAtual != null) {
+            trabalhoAtual.cancel(true);
+            trabalhoAtual = null;
+        }
+        dispose();
+    }
+
+    private void configurarModoConsolidado(ConsolidadoNomes consolidado,
+                                           ComparacaoMultipla comparacoes) {
+        this.consolidadoExibido = consolidado;
+        this.comparacaoAtual = comparacoes;
+        setFecharSemSair(true);
+        if (painelFormulario != null) {
+            painelFormulario.setVisible(false);
+        }
+        botaoComparar.setVisible(false);
+        botaoAdicionar.setVisible(false);
+        botaoCongelar.setVisible(false);
+        botaoOpcoesAvancadas.setVisible(false);
+        botaoExportar.setVisible(true);
+        botaoExportar.setText("Exportar consolidado...");
+        botaoExportar.setEnabled(true);
+        getRootPane().setDefaultButton(botaoExportar);
+
+        abas.removeAll();
+        adicionarAbaConsolidado(consolidado);
+        abas.setSelectedIndex(0);
+        rotuloDetalhes.setText("Consolidado dos três arquivos: "
+                + consolidado.linhas().size() + " paciente(s).");
+        rotuloStatus.setText("Consolidado gerado a partir do arquivo-base e dos dois arquivos comparados.");
+        setTitle("Consolidado — " + TITULO);
+        setJMenuBar(null);
+    }
+
+    static void configurarAparencia() {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) {
@@ -294,7 +364,7 @@ public final class JanelaComparador extends JFrame {
         return Path.of(System.getProperty("user.home"));
     }
 
-    private static Image criarIcone() {
+    static Image criarIcone() {
         int tamanho = 64;
         BufferedImage imagem = new BufferedImage(tamanho, tamanho, BufferedImage.TYPE_INT_ARGB);
         Graphics2D desenho = imagem.createGraphics();
@@ -398,7 +468,8 @@ public final class JanelaComparador extends JFrame {
 
     private JPanel criarPainelSuperior() {
         JPanel painel = new JPanel(new BorderLayout(0, 8));
-        painel.add(criarFormulario(), BorderLayout.CENTER);
+        painelFormulario = criarFormulario();
+        painel.add(painelFormulario, BorderLayout.CENTER);
         JPanel sul = new JPanel(new BorderLayout(0, 4));
         sul.add(criarLinhaBotoes(), BorderLayout.NORTH);
         JPanel congelado = new JPanel(new BorderLayout(0, 2));
@@ -1577,6 +1648,9 @@ public final class JanelaComparador extends JFrame {
         preencherAbas(resultado);
         setTitle(TITULO + " — " + nomeArquivo(resultado.origem1())
                 + " x " + nomeArquivo(resultado.origem2()));
+        if (aoExibirResultado != null) {
+            aoExibirResultado.accept(resultado);
+        }
     }
 
     /** O resultado selecionado compara o novo arquivo com a base congelada? */
@@ -1806,8 +1880,11 @@ public final class JanelaComparador extends JFrame {
      */
     private void adicionarAbaConsolidado(ResultadoComparacao resultado) {
         List<FonteNomes> fontes = fontesConsolidado(resultado);
-        ConsolidadoNomes consolidado = ConsolidadoNomes.consolidar(
-                fontes.toArray(FonteNomes[]::new));
+        adicionarAbaConsolidado(ConsolidadoNomes.consolidar(
+                fontes.toArray(FonteNomes[]::new)));
+    }
+
+    private void adicionarAbaConsolidado(ConsolidadoNomes consolidado) {
         int origens = consolidado.origens();
         List<Integer> origensComData = consolidado.origensComData();
 
@@ -2512,6 +2589,10 @@ public final class JanelaComparador extends JFrame {
         if (comparacaoAtual == null || comparacaoAtual.resultados().isEmpty()) {
             return;
         }
+        if (consolidadoExibido != null) {
+            exportarConsolidado();
+            return;
+        }
 
         List<DialogoExportarRelatorio.OpcaoComparacao> opcoes = opcoesExportacao();
         DialogoExportarRelatorio.EscolhaExportacao escolha =
@@ -2521,43 +2602,9 @@ public final class JanelaComparador extends JFrame {
             return;
         }
 
-        JFileChooser seletor = new JFileChooser();
-        seletor.setDialogTitle("Salvar relatório");
-        if (ultimoDiretorio != null) {
-            seletor.setCurrentDirectory(ultimoDiretorio.toFile());
-        }
-        seletor.setSelectedFile(new File("relatorio.xlsx"));
-        FileNameExtensionFilter xlsx = new FileNameExtensionFilter("Relatório XLSX (*.xlsx)", "xlsx");
-        FileNameExtensionFilter html = new FileNameExtensionFilter("Relatório HTML (*.html)", "html", "htm");
-        FileNameExtensionFilter csv = new FileNameExtensionFilter("Arquivo CSV (*.csv)", "csv");
-        FileNameExtensionFilter txt = new FileNameExtensionFilter("Texto (*.txt)", "txt");
-        seletor.addChoosableFileFilter(xlsx);
-        seletor.addChoosableFileFilter(html);
-        seletor.addChoosableFileFilter(csv);
-        seletor.addChoosableFileFilter(txt);
-        seletor.setFileFilter(xlsx);
-
-        if (seletor.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+        Path destino = escolherDestinoRelatorio("relatorio.xlsx");
+        if (destino == null) {
             return;
-        }
-
-        Path destino = seletor.getSelectedFile().toPath();
-        if (!destino.getFileName().toString().contains(".")) {
-            String extensao = ".xlsx";
-            if (seletor.getFileFilter() instanceof FileNameExtensionFilter filtro
-                    && filtro.getExtensions().length > 0) {
-                extensao = "." + filtro.getExtensions()[0];
-            }
-            destino = destino.resolveSibling(destino.getFileName() + extensao);
-        }
-
-        if (Files.exists(destino)) {
-            int resposta = JOptionPane.showConfirmDialog(this,
-                    "O arquivo já existe. Deseja substituí-lo?\n\n" + destino.toAbsolutePath(),
-                    "Confirmar substituição", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (resposta != JOptionPane.YES_OPTION) {
-                return;
-            }
         }
 
         try {
@@ -2589,6 +2636,68 @@ public final class JanelaComparador extends JFrame {
         }
     }
 
+    private Path escolherDestinoRelatorio(String nomePadrao) {
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle("Salvar relatório");
+        if (ultimoDiretorio != null) {
+            seletor.setCurrentDirectory(ultimoDiretorio.toFile());
+        }
+        seletor.setSelectedFile(new File(nomePadrao));
+        FileNameExtensionFilter xlsx = new FileNameExtensionFilter("Relatório XLSX (*.xlsx)", "xlsx");
+        FileNameExtensionFilter html = new FileNameExtensionFilter("Relatório HTML (*.html)", "html", "htm");
+        FileNameExtensionFilter csv = new FileNameExtensionFilter("Arquivo CSV (*.csv)", "csv");
+        FileNameExtensionFilter txt = new FileNameExtensionFilter("Texto (*.txt)", "txt");
+        seletor.addChoosableFileFilter(xlsx);
+        seletor.addChoosableFileFilter(html);
+        seletor.addChoosableFileFilter(csv);
+        seletor.addChoosableFileFilter(txt);
+        seletor.setFileFilter(xlsx);
+
+        if (seletor.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+
+        Path destino = seletor.getSelectedFile().toPath();
+        if (!destino.getFileName().toString().contains(".")) {
+            String extensao = ".xlsx";
+            if (seletor.getFileFilter() instanceof FileNameExtensionFilter filtro
+                    && filtro.getExtensions().length > 0) {
+                extensao = "." + filtro.getExtensions()[0];
+            }
+            destino = destino.resolveSibling(destino.getFileName() + extensao);
+        }
+
+        if (Files.exists(destino)) {
+            int resposta = JOptionPane.showConfirmDialog(this,
+                    "O arquivo já existe. Deseja substituí-lo?\n\n" + destino.toAbsolutePath(),
+                    "Confirmar substituição", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (resposta != JOptionPane.YES_OPTION) {
+                return null;
+            }
+        }
+        return destino;
+    }
+
+    /** Exporta somente a aba Consolidado, sem passar pela escolha de seções. */
+    private void exportarConsolidado() {
+        Path destino = escolherDestinoRelatorio("consolidado.xlsx");
+        if (destino == null) {
+            return;
+        }
+        try {
+            ExportadorRelatorio.exportar(comparacaoAtual, destino, limiarExames(),
+                    EnumSet.of(SecaoRelatorio.CONSOLIDADO), consolidadoExibido,
+                    Map.of(SecaoRelatorio.CONSOLIDADO, "Consolidado"));
+            ultimoDiretorio = destino.toAbsolutePath().getParent();
+            rotuloStatus.setText("Consolidado salvo em: " + destino.toAbsolutePath());
+            JOptionPane.showMessageDialog(this,
+                    "Consolidado salvo em:\n" + destino.toAbsolutePath(),
+                    "Consolidado exportado", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException e) {
+            erro("Não foi possível salvar o consolidado.", e.getMessage());
+        }
+    }
+
     private void abrirArquivo(Path arquivo) {
         try {
             if (Desktop.isDesktopSupported()
@@ -2606,6 +2715,14 @@ public final class JanelaComparador extends JFrame {
      * será fechado. O botão padrão é "Cancelar".
      */
     private void solicitarSaida() {
+        if (fecharSemSair) {
+            if (trabalhoAtual != null) {
+                trabalhoAtual.cancel(true);
+                trabalhoAtual = null;
+            }
+            dispose();
+            return;
+        }
         String mensagem;
         int tipo;
         if (trabalhoAtual != null) {
