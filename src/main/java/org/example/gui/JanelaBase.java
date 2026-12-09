@@ -48,11 +48,12 @@ import java.util.Objects;
  */
 public final class JanelaBase extends JFrame {
 
-    private static final String TITULO = "Comparador de Dados — Arquivo-base";
+    private static final String TITULO = "Comparador de Dados";
     private static final Color TEXTO_SUAVE = new Color(87, 96, 106);
     private static final Color BORDA = new Color(208, 215, 222);
 
     private final JTextField campoBase = new JTextField();
+    private final JButton botaoBase = new JButton("Escolher arquivo-base...");
     private final JTextField[] campos = {new JTextField(), new JTextField()};
     private final JLabel[] rotulosArquivos = {new JLabel(), new JLabel()};
     private final JButton[] botoesArquivos = {
@@ -74,6 +75,7 @@ public final class JanelaBase extends JFrame {
     public JanelaBase() {
         super(TITULO);
         JanelaComparador.configurarAparencia();
+        configurarBotoes();
         montarInterface();
         setIconImage(JanelaComparador.criarIcone());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -99,6 +101,7 @@ public final class JanelaBase extends JFrame {
             }
         }
         SwingUtilities.invokeLater(() -> {
+            JanelaComparador.configurarAparencia();
             JanelaBase janela = new JanelaBase();
             if (!arquivos.isEmpty()) {
                 janela.definirBase(arquivos.get(0));
@@ -108,6 +111,19 @@ public final class JanelaBase extends JFrame {
                 janela.iniciarComparacao(i - 1, arquivos.get(i));
             }
         });
+    }
+
+    private void configurarBotoes() {
+        configurarBotao(botaoBase, 190);
+        configurarBotao(botoesArquivos[0], 190);
+        configurarBotao(botoesArquivos[1], 190);
+        configurarBotao(botaoConsolidado, 260);
+    }
+
+    private static void configurarBotao(JButton botao, int largura) {
+        Dimension tamanho = botao.getPreferredSize();
+        botao.setPreferredSize(new Dimension(largura, tamanho.height));
+        botao.setMinimumSize(new Dimension(largura, tamanho.height));
     }
 
     private void montarInterface() {
@@ -178,8 +194,7 @@ public final class JanelaBase extends JFrame {
 
         campoBase.setEditable(false);
         campoBase.setToolTipText("Arquivo de referência usado nas duas comparações.");
-        JButton escolher = new JButton("Escolher arquivo-base...");
-        escolher.addActionListener(evento -> escolherBase());
+        botaoBase.addActionListener(evento -> escolherBase());
 
         GridBagConstraints restricoes = new GridBagConstraints();
         restricoes.insets = new Insets(4, 2, 2, 2);
@@ -198,7 +213,7 @@ public final class JanelaBase extends JFrame {
         restricoes.gridx = 2;
         restricoes.weightx = 0;
         restricoes.fill = GridBagConstraints.NONE;
-        painel.add(escolher, restricoes);
+        painel.add(botaoBase, restricoes);
 
         JLabel dica = new JLabel(
                 "O arquivo-base é a referência. Os outros dois arquivos serão comparados com ele.");
@@ -245,8 +260,6 @@ public final class JanelaBase extends JFrame {
             restricoes.gridx = 2;
             restricoes.weightx = 0;
             restricoes.fill = GridBagConstraints.NONE;
-            botoesArquivos[i].setPreferredSize(
-                    new Dimension(178, botoesArquivos[i].getPreferredSize().height));
             botoesArquivos[i].addActionListener(evento -> escolherArquivo(indice));
             painel.add(botoesArquivos[i], restricoes);
 
@@ -272,7 +285,6 @@ public final class JanelaBase extends JFrame {
                         BorderFactory.createLineBorder(BORDA), "3. Consolidado"),
                 BorderFactory.createEmptyBorder(4, 6, 6, 6)));
 
-        botaoConsolidado.setFont(botaoConsolidado.getFont().deriveFont(Font.BOLD));
         botaoConsolidado.setToolTipText(
                 "Reúne o arquivo-base e os dois arquivos comparados em uma única visão.");
         botaoConsolidado.addActionListener(evento -> abrirConsolidado());

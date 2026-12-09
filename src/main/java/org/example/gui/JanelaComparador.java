@@ -275,7 +275,10 @@ public final class JanelaComparador extends JFrame {
         }
         String arquivo1 = arquivos.isEmpty() ? null : arquivos.get(0);
         String arquivo2 = arquivos.size() < 2 ? null : arquivos.get(1);
-        SwingUtilities.invokeLater(() -> new JanelaComparador(arquivo1, arquivo2).setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            configurarAparencia();
+            new JanelaComparador(arquivo1, arquivo2).setVisible(true);
+        });
     }
 
     /** Abre uma janela somente com o consolidado já calculado. */
@@ -283,6 +286,7 @@ public final class JanelaComparador extends JFrame {
                                         ComparacaoMultipla comparacoes,
                                         Window dono) {
         SwingUtilities.invokeLater(() -> {
+            configurarAparencia();
             JanelaComparador janela = new JanelaComparador(null, null);
             janela.configurarModoConsolidado(consolidado, comparacoes);
             janela.setLocationRelativeTo(dono);
