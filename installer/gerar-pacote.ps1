@@ -55,7 +55,7 @@ if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
 }
 
 $Nome = "Comparador de Dados"
-$Versao = "1.3"
+$Versao = "2.0"
 $Fornecedor = "Paulo Felipe Rezende"
 $Descricao = "Comparador de Dados CSV / XLSX"
 $Copyright = "(c) 2026 Paulo Felipe Rezende"
@@ -98,10 +98,10 @@ $HashMsi = (Get-FileHash $MsiFinal -Algorithm SHA256).Hash
 
 @"
 Comparador de Dados - CSV / XLSX
-Versao 1.3 - Pacote para Windows x64
+Versao $Versao - Pacote para Windows x64
 
 CONTEUDO
-- Comparador-de-Dados-1.3-windows-x64.msi
+- Comparador-de-Dados-$Versao-windows-x64.msi
   Instalador em portugues, com atalhos no menu Iniciar e na area de trabalho.
   A instalacao e para todos os usuarios e requer privilegios de administrador.
   A pasta padrao e C:\Program Files\Comparador de Dados.

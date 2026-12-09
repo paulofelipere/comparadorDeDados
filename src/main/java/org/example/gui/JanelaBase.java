@@ -21,6 +21,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -31,6 +32,8 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -78,7 +81,13 @@ public final class JanelaBase extends JFrame {
         configurarBotoes();
         montarInterface();
         setIconImage(JanelaComparador.criarIcone());
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent evento) {
+                solicitarSaida();
+            }
+        });
         setMinimumSize(new Dimension(820, 500));
         setSize(940, 520);
         setLocationRelativeTo(null);
@@ -324,10 +333,7 @@ public final class JanelaBase extends JFrame {
         JMenuItem itemSair = new JMenuItem("Sair");
         itemSair.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q,
                 InputEvent.CTRL_DOWN_MASK));
-        itemSair.addActionListener(evento -> {
-            dispose();
-            System.exit(0);
-        });
+        itemSair.addActionListener(evento -> solicitarSaida());
         menuArquivo.add(itemRecomecar);
         menuArquivo.addSeparator();
         menuArquivo.add(itemSair);
@@ -511,6 +517,29 @@ public final class JanelaBase extends JFrame {
         campoBase.setText("");
         rotuloStatus.setText("Escolha o arquivo-base para começar.");
         atualizarHabilitacao();
+    }
+
+    /** Confirma o encerramento para evitar fechamentos acidentais. */
+    private void solicitarSaida() {
+        String mensagem = base == null && resultados[0] == null && resultados[1] == null
+                ? "Deseja realmente fechar o Comparador de Dados?"
+                : """
+                Deseja realmente fechar o Comparador de Dados?
+
+                As comparações abertas serão encerradas e os resultados
+                que não foram exportados serão perdidos.
+                """;
+        int resposta = JOptionPane.showOptionDialog(this, mensagem, "Confirmar saída",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null,
+                new Object[]{"Sair", "Cancelar"}, "Cancelar");
+        if (resposta != JOptionPane.YES_OPTION) {
+            return;
+        }
+        for (int i = 0; i < 2; i++) {
+            fecharJanela(i);
+        }
+        dispose();
+        System.exit(0);
     }
 
     private void fecharJanela(int indice) {

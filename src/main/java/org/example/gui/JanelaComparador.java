@@ -834,7 +834,7 @@ public final class JanelaComparador extends JFrame {
         rotuloStatus.setForeground(TEXTO_SUAVE);
         barra.add(rotuloStatus, BorderLayout.WEST);
 
-        JLabel versao = new JLabel("v1.5 • Java " + System.getProperty("java.version"));
+        JLabel versao = new JLabel("v2.0 • Java " + System.getProperty("java.version"));
         versao.setFont(versao.getFont().deriveFont(10f));
         versao.setForeground(TEXTO_SUAVE);
         barra.add(versao, BorderLayout.EAST);
@@ -2774,6 +2774,19 @@ public final class JanelaComparador extends JFrame {
      */
     private void solicitarSaida() {
         if (fecharSemSair) {
+            int resposta = JOptionPane.showOptionDialog(this,
+                    """
+                    Deseja fechar esta janela?
+
+                    O resultado atual será fechado. Relatórios que ainda não
+                    foram exportados serão perdidos.
+                    """,
+                    "Confirmar fechamento", JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE, null,
+                    new Object[]{"Fechar", "Cancelar"}, "Cancelar");
+            if (resposta != JOptionPane.YES_OPTION) {
+                return;
+            }
             if (trabalhoAtual != null) {
                 trabalhoAtual.cancel(true);
                 trabalhoAtual = null;
@@ -2896,7 +2909,7 @@ public final class JanelaComparador extends JFrame {
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        JLabel titulo = new JLabel("Comparador de Dados v1.3");
+        JLabel titulo = new JLabel("Comparador de Dados v2.0");
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 15f));
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
