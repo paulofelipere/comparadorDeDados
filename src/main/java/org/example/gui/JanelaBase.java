@@ -142,16 +142,12 @@ public final class JanelaBase extends JFrame {
         painel.setLayout(new BoxLayout(painel, BoxLayout.Y_AXIS));
         painel.setOpaque(false);
 
-        JLabel titulo = new JLabel("Comparador de Dados");
-        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 20f));
-        titulo.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel subtitulo = new JLabel(
                 "Escolha o arquivo-base e abra duas comparações independentes com ele.");
         subtitulo.setForeground(TEXTO_SUAVE);
         subtitulo.setAlignmentX(LEFT_ALIGNMENT);
 
-        painel.add(titulo);
         painel.add(Box.createVerticalStrut(4));
         painel.add(subtitulo);
         return painel;
@@ -346,7 +342,10 @@ public final class JanelaBase extends JFrame {
         JMenuItem itemComoFunciona = new JMenuItem("Como funciona");
         itemComoFunciona.addActionListener(evento ->
                 new DialogoComoFunciona(this).setVisible(true));
+        JMenuItem itemSobre = new JMenuItem("Sobre");
+        itemSobre.addActionListener(evento -> JanelaComparador.mostrarSobre(this));
         menuAjuda.add(itemComoFunciona);
+        menuAjuda.add(itemSobre);
 
         barra.add(menuArquivo);
         barra.add(menuFerramentas);

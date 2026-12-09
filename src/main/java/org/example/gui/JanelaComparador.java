@@ -2887,11 +2887,16 @@ public final class JanelaComparador extends JFrame {
     }
 
     private void mostrarSobre() {
+        mostrarSobre(this);
+    }
+
+    /** Mostra o diálogo Sobre na janela informada (tela inicial ou comparação). */
+    static void mostrarSobre(Window dono) {
         JPanel conteudo = new JPanel();
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        JLabel titulo = new JLabel("Comparador de Dados v1.5");
+        JLabel titulo = new JLabel("Comparador de Dados v1.3");
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 15f));
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -2910,14 +2915,14 @@ public final class JanelaComparador extends JFrame {
         linkedin.setForeground(new Color(10, 102, 194));
         linkedin.setFocusable(false);
         linkedin.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        linkedin.addActionListener(evento -> abrirLinkedIn());
+        linkedin.addActionListener(evento -> abrirLinkedIn(dono));
 
         JButton github = new JButton("GitHub", carregarIcone("/icones/github.png", 20));
         github.setToolTipText("Abrir meu perfil no GitHub");
         github.setForeground(new Color(36, 41, 47));
         github.setFocusable(false);
         github.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        github.addActionListener(evento -> abrirGitHub());
+        github.addActionListener(evento -> abrirGitHub(dono));
 
         JPanel rodape = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         rodape.setOpaque(false);
@@ -2936,7 +2941,7 @@ public final class JanelaComparador extends JFrame {
         conteudo.add(Box.createVerticalStrut(12));
         conteudo.add(rodape);
 
-        JOptionPane.showMessageDialog(this, conteudo, "Sobre", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(dono, conteudo, "Sobre", JOptionPane.INFORMATION_MESSAGE);
     }
 
     /**
@@ -2981,27 +2986,27 @@ public final class JanelaComparador extends JFrame {
         }
     }
 
-    private void abrirLinkedIn() {
-        abrirLinkSeguro(LINKEDIN_URL, "LinkedIn", "linkedin.com");
+    private static void abrirLinkedIn(Window dono) {
+        abrirLinkSeguro(dono, LINKEDIN_URL, "LinkedIn", "linkedin.com");
     }
 
-    private void abrirGitHub() {
-        abrirLinkSeguro(GITHUB_URL, "GitHub", "github.com");
+    private static void abrirGitHub(Window dono) {
+        abrirLinkSeguro(dono, GITHUB_URL, "GitHub", "github.com");
     }
 
     /**
      * Abre um link externo somente quando ele usa https e pertence ao domínio
      * esperado, evitando que uma configuração alterada abra outro endereço.
      */
-    private void abrirLinkSeguro(String url, String nome, String dominio) {
+    private static void abrirLinkSeguro(Window dono, String url, String nome, String dominio) {
         if (!Desktop.isDesktopSupported()
                 || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-            JOptionPane.showMessageDialog(this, "Abra o link no navegador:\n" + url,
+            JOptionPane.showMessageDialog(dono, "Abra o link no navegador:\n" + url,
                     nome, JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         if (!linkSeguro(url, dominio)) {
-            JOptionPane.showMessageDialog(this,
+            JOptionPane.showMessageDialog(dono,
                     "O link do " + nome + " configurado não é um endereço https://*."
                             + dominio + " válido.",
                     nome, JOptionPane.WARNING_MESSAGE);
@@ -3010,7 +3015,9 @@ public final class JanelaComparador extends JFrame {
         try {
             Desktop.getDesktop().browse(URI.create(url));
         } catch (IOException | IllegalArgumentException e) {
-            erro("Não foi possível abrir o " + nome + ".", e.getMessage());
+            JOptionPane.showMessageDialog(dono,
+                    "Não foi possível abrir o " + nome + ".\n" + e.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
