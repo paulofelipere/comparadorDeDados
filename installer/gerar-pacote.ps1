@@ -87,48 +87,13 @@ if (-not $MsiGerado) {
 $MsiFinal = Join-Path $Dist "Comparador-de-Dados-$Versao-windows-x64.msi"
 Move-Item -Force $MsiGerado.FullName $MsiFinal
 
-Escrever "Gerando versao portatil (app-image)"
-$Portatil = Join-Path $Pacote "portatil"
-New-Item -ItemType Directory -Force $Portatil | Out-Null
-& jpackage @Comum --type app-image --dest $Portatil
-if ($LASTEXITCODE -ne 0) {
-    throw "O jpackage falhou ao gerar a versao portatil."
-}
-
-$LeiaMe = Join-Path $Portatil "LEIA-ME.txt"
-@"
-Comparador de Dados - CSV / XLSX
-Versao 1.3
-
-COMO USAR A VERSAO PORTATIL
-1. Extraia todo o conteudo deste ZIP para uma pasta.
-2. Abra a pasta "Comparador de Dados".
-3. Execute "Comparador de Dados.exe".
-
-Nao e necessario ter o Java instalado: o pacote inclui o runtime.
-Para instalar com atalhos no menu Iniciar e na area de trabalho, use o
-arquivo Comparador-de-Dados-1.3-windows-x64.msi.
-
-A documentacao completa esta em "documentacao.pdf".
-"@ | Set-Content -Encoding UTF8 $LeiaMe
-Copy-Item (Join-Path $Raiz "docs\documentacao.pdf") $Portatil
-Copy-Item (Join-Path $Raiz "README.md") $Portatil
-
-$ZipFinal = Join-Path $Dist "Comparador-de-Dados-$Versao-portable-windows-x64.zip"
-Remove-Item -Force $ZipFinal -ErrorAction SilentlyContinue
-Compress-Archive -Path (Join-Path $Portatil "*") -DestinationPath $ZipFinal -CompressionLevel Optimal
-
 Escrever "Gerando hashes"
 $HashMsi = (Get-FileHash $MsiFinal -Algorithm SHA256).Hash
-$HashZip = (Get-FileHash $ZipFinal -Algorithm SHA256).Hash
 @(
     "Comparador de Dados $Versao",
     "",
     "$(Split-Path -Leaf $MsiFinal)",
-    "SHA-256: $HashMsi",
-    "",
-    "$(Split-Path -Leaf $ZipFinal)",
-    "SHA-256: $HashZip"
+    "SHA-256: $HashMsi"
 ) | Set-Content -Encoding UTF8 (Join-Path $Dist "SHA256.txt")
 
 @"
@@ -141,12 +106,8 @@ CONTEUDO
   A instalacao e para todos os usuarios e requer privilegios de administrador.
   A pasta padrao e C:\Program Files\Comparador de Dados.
 
-- Comparador-de-Dados-1.3-portable-windows-x64.zip
-  Versao portatil: extraia e execute "Comparador de Dados.exe".
-  Inclui a documentacao em PDF.
-
 - SHA256.txt
-  Hashes dos arquivos para conferir a integridade.
+  Hash do instalador para conferir a integridade.
 
 REQUISITOS
 - Windows 10 ou 11, 64 bits.
