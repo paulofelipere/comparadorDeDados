@@ -719,8 +719,9 @@ documentados em [docs/SEGURANCA.md](docs/SEGURANCA.md). Em resumo:
 - dependências de execução sem vulnerabilidades conhecidas na base OSV;
 - exportação CSV protegida contra injeção de fórmula;
 - relatório HTML com conteúdo escapado e CSP;
-- cópias temporárias de planilhas apagadas após a leitura e limpeza automática de
-  arquivos abandonados na inicialização;
+- cópias temporárias de planilhas criptografadas com **AES-256-GCM**, com chave
+  apenas em memória, e apagadas após a leitura; limpeza automática de arquivos
+  abandonados na inicialização;
 - aviso de confirmação ao sair, com alerta quando há comparação em andamento ou
   resultado aberto;
 - nenhuma execução de comandos, acesso a banco ou envio de dados pela rede.

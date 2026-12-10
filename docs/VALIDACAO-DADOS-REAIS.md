@@ -184,7 +184,7 @@ Validação com o arquivo-base **TOTVS** e os dois arquivos comparados individua
 - Exportação XLSX gerada com uma única aba **Consolidado**, com exames em linhas separadas,
   células mescladas e legenda de cores.
 - Nenhuma exceção durante as duas comparações ou durante a consolidação/exportação.
-- **146 testes automatizados** passando, incluindo o novo teste do fluxo de arquivo-base.
+- **151 testes automatizados** passando, incluindo o novo teste do fluxo de arquivo-base.
 
 > **Observação:** como a coluna `Atividade` do TOTVS é genérica (`RX GERAL`), todos os nomes
 > iguais aparecem com “dados diferentes” na comparação de exames. Isso é esperado com a regra

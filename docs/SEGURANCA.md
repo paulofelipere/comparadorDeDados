@@ -1,6 +1,6 @@
 # Validação de segurança
 
-**Data:** 03/12/2026  
+**Data:** 10/12/2026  
 **Escopo:** código-fonte Java, dependências Maven e arquivos lidos/gerados pelo
 **Comparador de Dados — CSV / XLSX**.
 
@@ -15,7 +15,8 @@
 | Execução de comandos externos | Não existe no código |
 | Desserialização Java / SQL | Não utilizados |
 | Envio de dados pela rede | Não existe; arquivos são processados localmente |
-| Testes automatizados | **146** passando, 0 falhas |
+| Criptografia das cópias temporárias | **AES-256-GCM**, chave apenas em memória |
+| Testes automatizados | **151** passando, 0 falhas |
 | Conexões de rede observadas em execução | **Nenhuma** conexão remota |
 
 A validação foi feita por revisão do código, análise das dependências com a base
@@ -94,6 +95,23 @@ por **Ctrl+Q**, o programa pede confirmação. A mensagem muda conforme o estado
 O botão padrão é **Cancelar**, para evitar fechamento acidental. A confirmação é
 uma medida de usabilidade; ela não protege contra encerramento forçado do processo.
 
+### 7. Criptografia das cópias temporárias
+
+Quando uma planilha está aberta no Excel/LibreOffice e precisa ser lida por uma
+cópia temporária, o conteúdo é gravado com **AES-256-GCM**. A chave é aleatória,
+gerada a cada execução e mantida **apenas em memória** — não há senha nem chave
+persistida em disco.
+
+- O arquivo temporário contém apenas o texto cifrado.
+- A decifragem acontece em memória, durante a leitura.
+- A cópia é apagada logo após o uso.
+- Se o programa for encerrado abruptamente, o arquivo restante continua cifrado e
+  é removido pela limpeza automática na próxima inicialização.
+- Relatórios exportados **não** são criptografados; continuam compatíveis com
+  Excel, navegador e outros programas.
+
+Teste: `CriptografiaTemporariosTest`.
+
 ## Controles verificados
 
 - **Sem execução de comandos:** não há `Runtime.exec` nem `ProcessBuilder`.
@@ -111,6 +129,8 @@ uma medida de usabilidade; ela não protege contra encerramento forçado do proc
   confirmação antes de substituir um arquivo existente.
 - **Abertura de arquivos locais:** `Desktop.open` é usado apenas no arquivo que o
   usuário acabou de salvar/converter.
+- **Cópias temporárias criptografadas:** a cópia usada para ler planilhas bloqueadas
+  é gravada com AES-256-GCM e só pode ser decifrada pelo processo que a criou.
 
 ## Riscos residuais
 
@@ -119,11 +139,12 @@ uma medida de usabilidade; ela não protege contra encerramento forçado do proc
    carregadas em memória. Isso pode causar lentidão ou falta de memória. Para
    arquivos de origem desconhecida, processe em uma máquina separada e acompanhe
    o uso de memória.
-2. **Cópias temporárias.** Se o programa for encerrado abruptamente, uma cópia de
-   uma planilha bloqueada pode permanecer na pasta temporária até a próxima
-   inicialização, quando a limpeza automática a remove. Se o programa não voltar a
-   ser executado, o arquivo continua no disco. Use criptografia de disco e limpe a
-   pasta temporária periodicamente.
+2. **Cópias temporárias.** Se o programa for encerrado abruptamente, uma cópia
+   criptografada de uma planilha bloqueada pode permanecer na pasta temporária até a
+   próxima inicialização, quando a limpeza automática a remove. O conteúdo não fica
+   legível sem a chave em memória do processo. Se o programa não voltar a ser
+   executado, o arquivo cifrado continua no disco; limpe a pasta temporária
+   periodicamente.
 3. **Dados sensíveis.** Os relatórios gerados podem conter nomes de pacientes e
    exames. O processamento é local, mas os arquivos exportados devem ser
    armazenados e compartilhados conforme a LGPD.
@@ -146,9 +167,11 @@ As versões foram consultadas individualmente na API do OSV
 (`https://api.osv.dev/v1/query`, ecossistema Maven). Na data desta validação,
 os 37 artefatos de execução não apresentaram vulnerabilidades conhecidas.
 
-### Resultado da última execução (03/12/2026)
+### Resultado da última execução (10/12/2026)
 
-- **Testes:** 146 executados, 0 falhas.
+- **Testes:** 151 executados, 0 falhas.
+- **Criptografia:** cópias temporárias em AES-256-GCM com chave apenas em memória,
+  cobertas por `CriptografiaTemporariosTest`.
 - **Dependências:** 37 artefatos de runtime distintos consultados no OSV; 0
   vulnerabilidades conhecidas.
 - **Rede:** uma comparação CSV + CSV e uma conversão de PDF de 57 páginas foram

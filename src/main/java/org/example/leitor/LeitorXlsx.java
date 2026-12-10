@@ -11,14 +11,16 @@ import org.example.excecao.LeituraException;
 import org.example.modelo.LinhaTabela;
 import org.example.modelo.Tabela;
 import org.example.texto.NormalizadorNome;
+import org.example.util.CriptografiaTemporarios;
 import org.example.util.LimpezaTemporarios;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +28,7 @@ import java.util.Locale;
 /** Leitor de um arquivo de planilha, usado pelo fallback de arquivo em uso. */
 @FunctionalInterface
 interface LeitorPlanilha<T> {
-    T ler(Path caminho) throws IOException;
+    T ler(InputStream entrada) throws IOException;
 }
 
 /**
@@ -43,14 +45,15 @@ public final class LeitorXlsx {
     public static Tabela ler(Path arquivo, String abaInformada) {
         validarArquivo(arquivo);
         try {
-            return lerComFallback(arquivo, caminho -> lerAba(caminho, abaInformada));
+            return lerComFallback(arquivo, entrada -> lerAba(entrada, arquivo, abaInformada));
         } catch (IOException | RuntimeException e) {
             throw traduzirErro(arquivo, e);
         }
     }
 
-    private static Tabela lerAba(Path arquivo, String abaInformada) throws IOException {
-        try (Workbook pasta = WorkbookFactory.create(arquivo.toFile())) {
+    private static Tabela lerAba(InputStream entrada, Path arquivo, String abaInformada)
+            throws IOException {
+        try (Workbook pasta = WorkbookFactory.create(entrada)) {
             Sheet folha = selecionarAba(pasta, abaInformada);
             Tabela tabela = lerFolha(folha);
             if (tabela.linhas().isEmpty()) {
@@ -67,14 +70,15 @@ public final class LeitorXlsx {
     public static List<Tabela> lerTodasAbas(Path arquivo) {
         validarArquivo(arquivo);
         try {
-            return lerComFallback(arquivo, LeitorXlsx::lerTodasAbasArquivo);
+            return lerComFallback(arquivo, entrada -> lerTodasAbasArquivo(entrada, arquivo));
         } catch (IOException | RuntimeException e) {
             throw traduzirErro(arquivo, e);
         }
     }
 
-    private static List<Tabela> lerTodasAbasArquivo(Path arquivo) throws IOException {
-        try (Workbook pasta = WorkbookFactory.create(arquivo.toFile())) {
+    private static List<Tabela> lerTodasAbasArquivo(InputStream entrada, Path arquivo)
+            throws IOException {
+        try (Workbook pasta = WorkbookFactory.create(entrada)) {
             List<Tabela> tabelas = new ArrayList<>();
             for (int i = 0; i < pasta.getNumberOfSheets(); i++) {
                 Tabela tabela = lerFolha(pasta.getSheetAt(i));
@@ -94,14 +98,15 @@ public final class LeitorXlsx {
     public static List<String> listarAbas(Path arquivo) {
         validarArquivo(arquivo);
         try {
-            return lerComFallback(arquivo, LeitorXlsx::listarAbasArquivo);
+            return lerComFallback(arquivo, entrada -> listarAbasArquivo(entrada, arquivo));
         } catch (IOException | RuntimeException e) {
             throw traduzirErro(arquivo, e);
         }
     }
 
-    private static List<String> listarAbasArquivo(Path arquivo) throws IOException {
-        try (Workbook pasta = WorkbookFactory.create(arquivo.toFile())) {
+    private static List<String> listarAbasArquivo(InputStream entrada, Path arquivo)
+            throws IOException {
+        try (Workbook pasta = WorkbookFactory.create(entrada)) {
             List<String> nomes = new ArrayList<>();
             for (int i = 0; i < pasta.getNumberOfSheets(); i++) {
                 nomes.add(pasta.getSheetName(i));
@@ -115,15 +120,16 @@ public final class LeitorXlsx {
      * (Excel, LibreOffice etc.) e a leitura direta falha, tenta ler uma cópia temporária.
      */
     static <T> T lerComFallback(Path arquivo, LeitorPlanilha<T> leitor) throws IOException {
-        try {
-            return leitor.ler(arquivo);
+        try (InputStream entrada = Files.newInputStream(arquivo)) {
+            return leitor.ler(entrada);
         } catch (IOException | RuntimeException erro) {
             if (!pareceArquivoEmUso(erro) && !temCausaIOException(erro)) {
                 throw erro;
             }
             Path copia = copiarParaTemporario(arquivo);
-            try {
-                return leitor.ler(copia);
+            try (InputStream entrada = new ByteArrayInputStream(
+                    CriptografiaTemporarios.decifrar(copia))) {
+                return leitor.ler(entrada);
             } finally {
                 try {
                     Files.deleteIfExists(copia);
@@ -142,7 +148,7 @@ public final class LeitorXlsx {
         Path copia = LimpezaTemporarios.criarArquivoTemporario(sufixo);
         copia.toFile().deleteOnExit();
         try {
-            Files.copy(origem, copia, StandardCopyOption.REPLACE_EXISTING);
+            CriptografiaTemporarios.criptografar(origem, copia);
             return copia;
         } catch (IOException e) {
             Files.deleteIfExists(copia);

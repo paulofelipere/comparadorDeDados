@@ -18,7 +18,6 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -96,35 +95,35 @@ class LeitorXlsxTest {
     void leCopiaTemporariaQuandoArquivoEstaEmUso() throws IOException {
         Path arquivo = tempDir.resolve("em-uso.xlsx");
         Files.writeString(arquivo, "conteudo-da-planilha", StandardCharsets.UTF_8);
-        Path[] copia = new Path[1];
+        int[] chamadas = {0};
 
-        String resultado = LeitorXlsx.lerComFallback(arquivo, caminho -> {
-            if (caminho.equals(arquivo)) {
+        String resultado = LeitorXlsx.lerComFallback(arquivo, entrada -> {
+            if (chamadas[0]++ == 0) {
                 throw new IOException("The process cannot access the file because it is "
                         + "being used by another process.");
             }
-            copia[0] = caminho;
-            assertTrue(caminho.getFileName().toString().endsWith(".xlsx"));
-            return Files.readString(caminho, StandardCharsets.UTF_8);
+            return new String(entrada.readAllBytes(), StandardCharsets.UTF_8);
         });
 
         assertEquals("conteudo-da-planilha", resultado);
-        assertFalse(Files.exists(copia[0]));
+        assertEquals(2, chamadas[0]);
     }
 
     @Test
     void tentaCopiaQuandoIOExceptionNaoTemMensagemConhecida() throws IOException {
         Path arquivo = tempDir.resolve("desconhecido.xlsx");
         Files.writeString(arquivo, "conteudo", StandardCharsets.UTF_8);
+        int[] chamadas = {0};
 
-        String resultado = LeitorXlsx.lerComFallback(arquivo, caminho -> {
-            if (caminho.equals(arquivo)) {
+        String resultado = LeitorXlsx.lerComFallback(arquivo, entrada -> {
+            if (chamadas[0]++ == 0) {
                 throw new IOException("erro localizado sem palavra-chave");
             }
-            return Files.readString(caminho, StandardCharsets.UTF_8);
+            return new String(entrada.readAllBytes(), StandardCharsets.UTF_8);
         });
 
         assertEquals("conteudo", resultado);
+        assertEquals(2, chamadas[0]);
     }
 
     @Test
@@ -133,7 +132,7 @@ class LeitorXlsxTest {
         Files.writeString(arquivo, "x", StandardCharsets.UTF_8);
 
         IllegalArgumentException erro = assertThrows(IllegalArgumentException.class, () ->
-                LeitorXlsx.<String>lerComFallback(arquivo, caminho -> {
+                LeitorXlsx.<String>lerComFallback(arquivo, entrada -> {
                     throw new IllegalArgumentException("formato inválido");
                 }));
         assertTrue(erro.getMessage().contains("formato inválido"));
