@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="02cb7a49-630d-4dc3-ab07-b2283cead216" name="Changes" comment="Opção &quot;Convênio&quot; em exportar relatório" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;paulofelipere&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/paulofelipere/leituracsv.git&quot;,
+    &quot;accountId&quot;: &quot;41baf12e-db7e-41cf-b5df-04f5cf609e62&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0018350053834235" />
+      <entry key="MS500" value="1.2955773888502873" />
+      <entry key="S2" value="2.714178195193652" />
+      <entry key="S5" value="4.964882961782848" />
+      <entry key="S10" value="7.017367467145026" />
+      <entry key="S30" value="10.138595733969654" />
+      <entry key="S60" value="12.481765097955586" />
+      <entry key="M2" value="17.521203623288358" />
+      <entry key="M5" value="30.795968467968713" />
+      <entry key="M10" value="46.41394725919306" />
+      <entry key="M15" value="56.24300672366824" />
+      <entry key="M30" value="72.06990554499788" />
+      <entry key="H1" value="94.83418807150075" />
+      <entry key="H2" value="160.09291090984433" />
+      <entry key="H4" value="334.76231184227646" />
+      <entry key="D1" value="1172.7156698902631" />
+      <entry key="W1" value="1583.348906160157" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9412708450687329" />
+      <entry key="MS500" value="1.280206805343514" />
+      <entry key="S2" value="2.687417059785026" />
+      <entry key="S5" value="4.930912049048627" />
+      <entry key="S10" value="6.991530061112262" />
+      <entry key="S30" value="10.127009392593287" />
+      <entry key="S60" value="12.475384725577616" />
+      <entry key="M2" value="17.5176486074088" />
+      <entry key="M5" value="30.794225215453274" />
+      <entry key="M10" value="46.412888847053715" />
+      <entry key="M15" value="56.242221968760155" />
+      <entry key="M30" value="72.06944413601794" />
+      <entry key="H1" value="94.83388866125595" />
+      <entry key="H2" value="160.09264830387144" />
+      <entry key="H4" value="334.7620310067813" />
+      <entry key="D1" value="1172.715496208689" />
+      <entry key="W1" value="1583.3488718977628" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 2,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3M1H627fmw2VCDKQwdeIySrXx53" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Application.Comparar abas de planilhas.executor&quot;: &quot;Run&quot;,
+    &quot;Application.Comparar exemplos.executor&quot;: &quot;Run&quot;,
+    &quot;Application.Main.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/paulo/OneDrive/Visual Studio novo/leituracsv&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;onboarding.tips.debug.path&quot;: &quot;C:/Users/paulo/OneDrive/Visual Studio novo/leituracsv/src/main/java/org/example/Main.java&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;settings.sync&quot;
+  }
+}</component>
+  <component name="RunManager" selected="Application.Comparar abas de planilhas" />
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-ac68fc9d2b05-intellij.indexing.shared.core-IU-263.7307.200" />
+        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-IU-263.7307.200" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="02cb7a49-630d-4dc3-ab07-b2283cead216" name="Changes" comment="" />
+      <created>1794510977687</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1794510977687</updated>
+      <workItem from="1794510978743" duration="4099000" />
+      <workItem from="1794527398602" duration="882000" />
+      <workItem from="1794589621307" duration="698000" />
+      <workItem from="1794596695353" duration="3257000" />
+      <workItem from="1794606932677" duration="56000" />
+      <workItem from="1794847754123" duration="7708000" />
+      <workItem from="1794935328202" duration="7267000" />
+      <workItem from="1795021554527" duration="6244000" />
+      <workItem from="1795107167214" duration="6843000" />
+      <workItem from="1795374483007" duration="4056000" />
+      <workItem from="1795392122507" duration="5531000" />
+      <workItem from="1795457972668" duration="617000" />
+      <workItem from="1795460269230" duration="139000" />
+      <workItem from="1795460438094" duration="4362000" />
+      <workItem from="1795466161479" duration="1054000" />
+      <workItem from="1795468985009" duration="34000" />
+      <workItem from="1795469183123" duration="224000" />
+      <workItem from="1795538523540" duration="15528000" />
+      <workItem from="1795626532194" duration="6340000" />
+      <workItem from="1795713476640" duration="8051000" />
+      <workItem from="1795799539798" duration="4839000" />
+      <workItem from="1795817562506" duration="681000" />
+      <workItem from="1796060928098" duration="4722000" />
+      <workItem from="1796144993400" duration="6528000" />
+    </task>
+    <task id="LOCAL-00001" summary="Coluna situação">
+      <option name="closed" value="true" />
+      <created>1795549083342</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1795549083342</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Adição da aba &quot;Comsolidadado&quot;">
+      <option name="closed" value="true" />
+      <created>1795555363853</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1795555363853</updated>
+    </task>
+    <task id="LOCAL-00003" summary="Atualização visual na aba &quot;Comsolidadado&quot;">
+      <option name="closed" value="true" />
+      <created>1795629943084</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1795629943084</updated>
+    </task>
+    <task id="LOCAL-00004" summary="Atualização na função de exportação das planilhas">
+      <option name="closed" value="true" />
+      <created>1795633491399</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1795633491399</updated>
+    </task>
+    <task id="LOCAL-00005" summary="Atualização na função de exportação das planilhas">
+      <option name="closed" value="true" />
+      <created>1795715153350</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1795715153350</updated>
+    </task>
+    <task id="LOCAL-00006" summary="Primeiro teste automatizado(26/11/2026)">
+      <option name="closed" value="true" />
+      <created>1795721316456</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1795721316456</updated>
+    </task>
+    <task id="LOCAL-00007" summary="Opcao de exportacao resultado final">
+      <option name="closed" value="true" />
+      <created>1795725855953</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1795725855953</updated>
+    </task>
+    <task id="LOCAL-00008" summary="Adição de cores em &quot;Consolidado&quot;">
+      <option name="closed" value="true" />
+      <created>1795804513109</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1795804513110</updated>
+    </task>
+    <task id="LOCAL-00009" summary="Adição de cores em &quot;Consolidado&quot;">
+      <option name="closed" value="true" />
+      <created>1795812357566</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1795812357566</updated>
+    </task>
+    <task id="LOCAL-00010" summary="Adição da aba &quot;Convênio&quot; e primeiro instalador">
+      <option name="closed" value="true" />
+      <created>1796156676001</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1796156676001</updated>
+    </task>
+    <task id="LOCAL-00011" summary="Opção &quot;Convênio&quot; em exportar relatório">
+      <option name="closed" value="true" />
+      <created>1796157242048</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1796157242048</updated>
+    </task>
+    <option name="localTasksCounter" value="12" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Coluna situação" />
+    <MESSAGE value="Coluna situação2" />
+    <MESSAGE value="Adição da aba &quot;Comsolidadado&quot;" />
+    <MESSAGE value="Atualização visual na aba &quot;Comsolidadado&quot;" />
+    <MESSAGE value="Atualização na função de exportação das planilhas" />
+    <MESSAGE value="Primeiro teste automatizado(26/11/2026)" />
+    <MESSAGE value="Opcao de exportacao resultado final" />
+    <MESSAGE value="Adição de cores em &quot;Consolidado&quot;" />
+    <MESSAGE value="Adição da aba &quot;Convênio&quot; e primeiro instalador" />
+    <MESSAGE value="Opção &quot;Convênio&quot; em exportar relatório" />
+    <option name="LAST_COMMIT_MESSAGE" value="Opção &quot;Convênio&quot; em exportar relatório" />
+  </component>
+</project>

@@ -27,7 +27,7 @@ if (-not (Test-Path $Jar)) {
 
 $Pacote = Join-Path $Raiz "target\pacote"
 $Entrada = Join-Path $Pacote "input"
-$Dist = Join-Path $Raiz "dist"
+$Dist = $PSScriptRoot
 Remove-Item -Recurse -Force $Pacote -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $Entrada, $Dist | Out-Null
 Copy-Item $Jar (Join-Path $Entrada "leituracsv.jar")
@@ -124,4 +124,6 @@ Configuracoes > Aplicativos > Comparador de Dados > Desinstalar.
 "@ | Set-Content -Encoding UTF8 (Join-Path $Dist "LEIA-ME.txt")
 
 Escrever "Concluido"
-Get-ChildItem $Dist | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
+Get-ChildItem $Dist | Where-Object {
+    $_.Name -like "*.msi" -or $_.Name -eq "LEIA-ME.txt" -or $_.Name -eq "SHA256.txt"
+} | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
