@@ -84,8 +84,6 @@ O Maven gera o jar executável `target/leituracsv.jar` com todas as dependência
 
 ## Interface gráfica
 
-![Tela inicial com o arquivo-base e os dois arquivos](interface-base.png)
-
 Abra a janela executando o jar **sem argumentos**:
 
 ```powershell
@@ -147,11 +145,7 @@ O botão **Exportar consolidado...** grava apenas essa visão em **XLSX**, **HTM
 ou **TXT**. Para liberar o consolidado, as duas comparações precisam usar o mesmo
 arquivo-base (mesma aba e mesma coluna).
 
-![Janela do consolidado dos três arquivos](interface-consolidado-3.png)
-
 ### Opções avançadas
-
-![Opções avançadas](interface-opcoes.png)
 
 As opções avançadas ficam **recolhidas por padrão** para deixar a tela mais limpa. Clique em
 **Opções avançadas** para mostrá-las ou em **Ocultar opções** para fechá-las novamente.
@@ -169,8 +163,6 @@ As abas de cada planilha e a opção **Comparar todas as abas (XLSX)** permanece
 parte principal da janela.
 
 ### Adicionar mais arquivos
-
-![Vários arquivos na janela](interface-multiplos.png)
 
 Dentro de uma janela de comparação, use o botão **Adicionar arquivo...** para incluir um ou
 vários arquivos de uma vez. Eles aparecem na lista **Arquivos adicionais** e podem ser removidos
@@ -193,8 +185,6 @@ coluna específica de um arquivo adicional, compare-o como **Arquivo 2** em uma 
 > continua sendo entre dois arquivos por execução.
 
 ### Congelar resultado e comparar novo arquivo
-
-![Resultado congelado](interface-congelado.png)
 
 Depois de comparar dois arquivos, clique em **Congelar resultado**. O programa cria uma base
 consolidada com a **união** dos registros comparados (paciente/exame/convênio/data, sem duplicar
@@ -245,10 +235,6 @@ o mesmo registro) e mostra o painel **Resultado anterior (congelado): N registro
 - Se um dos arquivos não tiver coluna de exame ou de convênio, esse campo **não é comparado** e
   não gera falsas diferenças em todos os registros. O rodapé avisa quais campos ficaram fora da
   comparação e a aba de conferência aparece como **indisponível** quando não há exames.
-
-![Novo arquivo e aba no resultado congelado](interface-congelado-box.png)
-
-![Dados consolidados dos arquivos comparados](interface-consolidado.png)
 
 ### Conferência de exames
 
@@ -330,8 +316,6 @@ arquivos e os que não têm convênio.
 | Renata Cardoso | — | — | TOMOGRAFIA | UNIMED |
 | Carla Souza | MAMOGRAFIA; USG | — | — | — |
 
-![Aba Convênios com exames e convênios de cada arquivo](interface-convenios.png)
-
 - A comparação dos convênios ignora a ordem e usa a mesma normalização do restante do programa:
   **SUS CONTRATO** é equivalente a **SUS**.
 - Os exames também aparecem dos dois lados; vários exames do mesmo paciente são separados por
@@ -368,8 +352,6 @@ título de cada uma, e as abas com registros têm a barra **Filtrar** e ordenaç
 
 ### Converter PDF em XLSX
 
-![Conversão de PDF para XLSX](dialogo-pdf.png)
-
 Use o menu **Ferramentas → Converter PDF em XLSX...**. Na janela:
 
 1. escolha o arquivo **PDF**;
@@ -377,8 +359,6 @@ Use o menu **Ferramentas → Converter PDF em XLSX...**. Na janela:
 3. clique em **Converter**.
 
 A mesma explicação está disponível em **Ajuda → Como funciona**, na aba **PDF → XLSX**:
-
-![Como funciona — PDF para XLSX](interface-como-funciona-pdf.png)
 
 Para PDFs em geral, todas as páginas com conteúdo são reunidas em uma **única aba contínua**,
 chamada `Dados`. Cabeçalhos idênticos repetidos no início das páginas seguintes são removidos.
@@ -566,7 +546,6 @@ conversão **não sobrescreve** um arquivo existente: escolha outro nome ou remo
    **Exames e convênios diferentes** ou uma combinação com a grafia. Vários exames
    do mesmo paciente não são tratados como duplicados.
 
-   ![Coluna Situação detalhada](interface-situacao.png)
 
 6. **Nomes duplicados** — registros repetidos (mesmo nome, exame e convênio) são listados com todas as
    linhas.
@@ -582,8 +561,6 @@ conversão **não sobrescreve** um arquivo existente: escolha outro nome ou remo
    pares; o relatório exportado usa a comparação selecionada.
 
 ### Comparação por abas na janela
-
-![Resultados por aba](interface-abas.png)
 
 As listas **Aba 1** e **Aba 2** são preenchidas automaticamente com as abas do arquivo XLSX
 escolhido. Use os botões **&lt;** e **&gt;** para percorrer as abas e escolher qual será comparada.
@@ -608,8 +585,6 @@ mantém a lista de pendências.
 No console, o relatório inclui todas as abas comparadas.
 
 ### Busca e filtros por aba
-
-![Filtro na aba de conferência](interface-filtro.png)
 
 Cada aba de resultado — **Consolidado**, **Nomes iguais**, **Conferência de exames**,
 **Convênios**, **Somente no arquivo 1**, **Somente no arquivo 2**, **Nomes semelhantes**,

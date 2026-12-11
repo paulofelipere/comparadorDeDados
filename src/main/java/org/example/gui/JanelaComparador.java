@@ -2909,7 +2909,7 @@ public final class JanelaComparador extends JFrame {
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        JLabel titulo = new JLabel("Comparador de Dados v2.0");
+        JLabel titulo = new JLabel("Comparador de Dados v2.0"); /*totinnnnnnhoooooooooooooooooo*/
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 15f));
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 

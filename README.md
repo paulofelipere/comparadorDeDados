@@ -6,8 +6,6 @@ Aplicativo desktop em **Java 21 + Swing** para comparar nomes de pacientes ou
 registros entre arquivos **CSV** e **XLSX**. O programa também compara exames e
 convênios, gera relatórios e converte PDF em XLSX.
 
-![Tela inicial](docs/interface-base.png)
-
 ## Como funciona
 
 O fluxo principal usa um **arquivo-base**:
