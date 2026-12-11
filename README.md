@@ -51,6 +51,5 @@ O programa foi feito para responder perguntas como:
   (percentual configurável).
 - **Interface gráfica em janela (Swing)** com seleção/arraste de arquivos, escolha do tipo,
   abas por categoria e exportação do relatório.
-- **Relatório no terminal** e exportação para **XLSX** (uma planilha por aba), **CSV**, **HTML** ou **TXT**.
-- **Códigos de saída** para uso em scripts/CI.
+
 
