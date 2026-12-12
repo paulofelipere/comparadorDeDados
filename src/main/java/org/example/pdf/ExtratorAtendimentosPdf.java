@@ -42,6 +42,7 @@ import java.util.regex.Pattern;
  *       o convênio é preenchido como "SUS";</li>
  *   <li><b>SUS agrupado</b> — "Recepção de Exames" agrupada por exame e usuário, com
  *       quantidade e data em linhas separadas;</li>
+ *   <li><b>SUS agrupado sem data</b> — mesmo layout, mas sem a coluna de data;</li>
  *   <li><b>Rx</b> — "Controle de exames", com colunas Nome do Paciente, Exame, Data e
  *       Convênio.</li>
  * </ul>
@@ -80,6 +81,9 @@ public final class ExtratorAtendimentosPdf {
                     || texto.contains("QUANTIDADEDESCRICAO DO PROCEDIMENTO")) {
                 return Optional.of(FormatoAtendimento.SUS_AGRUPADO);
             }
+            if (texto.contains("AGRUPAMENTO EXAME E USUARIO")) {
+                return Optional.of(FormatoAtendimento.SUS_AGRUPADO_SEM_DATA);
+            }
             if (texto.contains("AGRUPAMENTO USUARIO E EXAME")
                     || (texto.contains("RECEPCAO DE EXAMES") && texto.contains("EXAME PROCEDIMENTO"))) {
                 return Optional.of(FormatoAtendimento.SUS);
@@ -104,6 +108,7 @@ public final class ExtratorAtendimentosPdf {
             List<Atendimento> atendimentos = switch (formato) {
                 case SUS -> extrairSus(documento);
                 case SUS_AGRUPADO -> extrairSusAgrupado(documento);
+                case SUS_AGRUPADO_SEM_DATA -> extrairSusAgrupadoSemData(documento);
                 case RX -> extrairRx(documento);
             };
 
@@ -252,6 +257,74 @@ public final class ExtratorAtendimentosPdf {
                     if (pareceExame(descricao)) {
                         exameAtual = descricao;
                         quantidade = mExame.group(2);
+                    }
+                }
+            }
+        }
+        return atendimentos;
+    }
+
+    /**
+     * Relatório agrupado por exame e usuário sem a coluna de data. Cada grupo
+     * traz o código do exame e a quantidade total; abaixo vêm o paciente e a
+     * descrição do exame realizado.
+     */
+    private static List<Atendimento> extrairSusAgrupadoSemData(PDDocument documento)
+            throws IOException {
+        List<Atendimento> atendimentos = new ArrayList<>();
+        PDFTextStripper extrator = new PDFTextStripper();
+        extrator.setSortByPosition(true);
+
+        Pattern comCodigo =
+                Pattern.compile("^\\s*(\\d+)\\s*-\\s*([\\p{L}].*?)\\s+(\\d+)\\s*$");
+        Pattern semCodigo = Pattern.compile("^\\s*([\\p{L}].*?)\\s+(\\d+)\\s*$");
+
+        String exameAtual = "";
+        String codigoExame = "";
+        String pacienteAtual = null;
+        String codigoPaciente = null;
+        String quantidadePaciente = "";
+
+        for (int pagina = 1; pagina <= documento.getNumberOfPages(); pagina++) {
+            extrator.setStartPage(pagina);
+            extrator.setEndPage(pagina);
+
+            for (String bruta : extrator.getText(documento).split("\\R")) {
+                String linha = bruta.replace('\u00A0', ' ');
+                if (linha.isBlank()) {
+                    continue;
+                }
+
+                Matcher mComCodigo = comCodigo.matcher(linha);
+                if (mComCodigo.matches()) {
+                    String descricao = limpar(mComCodigo.group(2));
+                    String codigo = mComCodigo.group(1);
+                    if (pareceExame(descricao)) {
+                        exameAtual = descricao;
+                        codigoExame = codigo;
+                        pacienteAtual = null;
+                        codigoPaciente = null;
+                    } else {
+                        pacienteAtual = descricao;
+                        codigoPaciente = codigo;
+                        quantidadePaciente = mComCodigo.group(3);
+                    }
+                    continue;
+                }
+
+                Matcher mSemCodigo = semCodigo.matcher(linha);
+                if (mSemCodigo.matches()) {
+                    String descricao = limpar(mSemCodigo.group(1));
+                    if (pareceExame(descricao) && pacienteAtual != null
+                            && !exameAtual.isEmpty()) {
+                        String quantidade = mSemCodigo.group(2).isBlank()
+                                ? quantidadePaciente : mSemCodigo.group(2);
+                        atendimentos.add(new Atendimento(
+                                pacienteAtual, descricao, "SUS", "",
+                                codigoPaciente, codigoExame, quantidade, pagina));
+                        pacienteAtual = null;
+                        codigoPaciente = null;
+                        quantidadePaciente = "";
                     }
                 }
             }

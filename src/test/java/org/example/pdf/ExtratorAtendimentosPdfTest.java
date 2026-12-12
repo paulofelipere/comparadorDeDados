@@ -164,6 +164,62 @@ class ExtratorAtendimentosPdfTest {
         }
     }
 
+    @Test
+    void reconheceRecepcaoAgrupadaPorExameEUsuarioSemData() throws IOException {
+        Path pdf = tempDir.resolve("sus-sem-data.pdf");
+        Path xlsx = tempDir.resolve("sus-sem-data.xlsx");
+        criarPdfSusAgrupadoSemData(pdf);
+
+        assertEquals(FormatoAtendimento.SUS_AGRUPADO_SEM_DATA,
+                ExtratorAtendimentosPdf.detectar(pdf).orElseThrow());
+
+        ResultadoConversao resultado = ConversorPdfXlsx.converter(pdf, xlsx);
+        assertEquals(1, resultado.abas());
+        assertEquals(3, resultado.linhas());
+
+        try (InputStream entrada = Files.newInputStream(xlsx);
+             XSSFWorkbook livro = new XSSFWorkbook(entrada)) {
+            Sheet folha = livro.getSheet("Atendimentos");
+            assertEquals("GUSTAVO DE ALMEIDA SANTOS", texto(folha, 1, 0));
+            assertEquals("RADIOGRAFIA DE CAVUM (LATERAL + HIRTZ)", texto(folha, 1, 1));
+            assertEquals("SUS", texto(folha, 1, 2));
+            assertEquals("", texto(folha, 1, 3));
+            assertEquals("987673931", texto(folha, 1, 4));
+            assertEquals("89", texto(folha, 1, 5));
+            assertEquals("1", texto(folha, 1, 6));
+
+            assertEquals("MARIA DA PURIFICACAO SOUZA SIMAS", texto(folha, 2, 0));
+            assertEquals("RADIOGRAFIA DE CRANIO (PA + LATERAL)", texto(folha, 2, 1));
+            assertEquals("511822125", texto(folha, 2, 4));
+            assertEquals("93", texto(folha, 2, 5));
+
+            assertEquals("MARCIA SOUSA CORREIA", texto(folha, 3, 0));
+            assertEquals("987541467", texto(folha, 3, 4));
+            assertEquals("93", texto(folha, 3, 5));
+        }
+    }
+
+    private static void criarPdfSusAgrupadoSemData(Path destino) throws IOException {
+        try (PDDocument documento = new PDDocument()) {
+            PDPage pagina = new PDPage();
+            documento.addPage(pagina);
+            try (PDPageContentStream conteudo = new PDPageContentStream(documento, pagina)) {
+                escrever(conteudo, 50, 720, "Recepção de Exames");
+                escrever(conteudo, 50, 700, "Agrupamento = Exame e Usuário");
+                escrever(conteudo, 50, 680, "Descrição do Procedimento Quantidade");
+                escrever(conteudo, 50, 650, "89 - RADIOGRAFIA DE CAVUM (LATERAL + HIRTZ) 1");
+                escrever(conteudo, 70, 630, "987673931 - GUSTAVO DE ALMEIDA SANTOS 1");
+                escrever(conteudo, 90, 610, "RADIOGRAFIA DE CAVUM (LATERAL + HIRTZ) 1");
+                escrever(conteudo, 50, 580, "93 - RADIOGRAFIA DE CRANIO (PA + PERFIL) 2");
+                escrever(conteudo, 70, 560, "511822125 - MARIA DA PURIFICACAO SOUZA SIMAS 1");
+                escrever(conteudo, 90, 540, "RADIOGRAFIA DE CRANIO (PA + LATERAL) 1");
+                escrever(conteudo, 70, 510, "987541467 - MARCIA SOUSA CORREIA 1");
+                escrever(conteudo, 90, 490, "RADIOGRAFIA DE CRANIO (PA + LATERAL) 1");
+            }
+            documento.save(destino.toFile());
+        }
+    }
+
     private static void criarPdfRx(Path destino) throws IOException {
         try (PDDocument documento = new PDDocument()) {
             PDPage pagina = new PDPage();
