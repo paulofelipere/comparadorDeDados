@@ -1,6 +1,6 @@
 # Comparador de Dados — CSV / XLSX
 
-Programa Java que compara nomes de pessoas entre arquivos CSV/XLSX usando um
+Programa Java que compara dados de pessoas entre arquivos CSV/XLSX usando um
 **arquivo-base** e dois arquivos comparados individualmente com ele.
 Os arquivos podem ser **dois CSVs**, **duas planilhas XLSX** ou **um de cada tipo**.
 Pode ser usado em uma **janela** (interface gráfica) ou pela **linha de comando**.
