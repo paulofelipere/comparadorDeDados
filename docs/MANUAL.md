@@ -381,6 +381,8 @@ separados em colunas:
   não possui data, a coluna **Data** fica em branco.
 - **Rx** — relatórios do tipo “Controle de exames”: paciente, exame, data e convênio são lidos
   das colunas do PDF.
+- **UNIT Raio-X** — relatórios “UNIT Raio-X”, com Competência, Paciente, Exame, Data,
+  Categoria e Valor bruto: o convênio recebe a categoria e todas as linhas são preservadas.
 
 A detecção é feita pelo cabeçalho do relatório; não é necessário escolher o formato. Se um PDF não
 for reconhecido como um desses relatórios, a conversão genérica para a aba `Dados` é usada.

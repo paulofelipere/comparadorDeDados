@@ -94,6 +94,10 @@ public final class ExtratorAtendimentosPdf {
                     && (texto.contains("DATA REALIZACAO") || texto.contains("RX UNIT"))) {
                 return Optional.of(FormatoAtendimento.RX);
             }
+            if (texto.contains("UNIT RAIO X") && texto.contains("COMPETENCIA")
+                    && texto.contains("VALOR BRUTO")) {
+                return Optional.of(FormatoAtendimento.RX_UNIT);
+            }
         } catch (IOException | RuntimeException ignored) {
             // Não é um formato reconhecido; o conversor genérico tratará o arquivo.
         }
@@ -110,6 +114,7 @@ public final class ExtratorAtendimentosPdf {
                 case SUS_AGRUPADO -> extrairSusAgrupado(documento);
                 case SUS_AGRUPADO_SEM_DATA -> extrairSusAgrupadoSemData(documento);
                 case RX -> extrairRx(documento);
+                case RX_UNIT -> extrairRxUnit(documento);
             };
 
             if (atendimentos.isEmpty()) {
@@ -379,6 +384,62 @@ public final class ExtratorAtendimentosPdf {
                                 "",
                                 celula(celulas, indices.quantidade),
                                 pagina));
+                    }
+                }
+            }
+        }
+        return atendimentos;
+    }
+
+    /**
+     * Relatório "UNIT Raio-X": tabela com competência, paciente, exame, data,
+     * categoria e valor. A primeira coluna do Tabula reúne competência e
+     * paciente, por isso é dividida no primeiro espaço.
+     */
+    private static List<Atendimento> extrairRxUnit(PDDocument documento) throws IOException {
+        List<Atendimento> atendimentos = new ArrayList<>();
+        Pattern inicioComPaciente = Pattern.compile("^(\\d{2}/\\d{4})\\s+(.+)$");
+        Pattern inicioSomenteCompetencia = Pattern.compile("^\\d{2}/\\d{4}$");
+
+        try (ObjectExtractor extrator = new ObjectExtractor(documento)) {
+            for (int pagina = 1; pagina <= documento.getNumberOfPages(); pagina++) {
+                Page paginaPdf = extrator.extract(pagina);
+                List<Table> tabelas = new BasicExtractionAlgorithm().extract(paginaPdf);
+                for (Table tabela : tabelas) {
+                    for (List<RectangularTextContainer> linha : tabela.getRows()) {
+                        List<String> celulas = new ArrayList<>(linha.size());
+                        for (RectangularTextContainer celula : linha) {
+                            celulas.add(limpar(celula.getText()));
+                        }
+                        if (celulas.size() < 4) {
+                            continue;
+                        }
+
+                        String paciente;
+                        String exame;
+                        String data;
+                        String categoria;
+                        Matcher mComPaciente = inicioComPaciente.matcher(celulas.get(0));
+                        if (mComPaciente.matches()) {
+                            paciente = limpar(mComPaciente.group(2));
+                            exame = limpar(celulas.get(1));
+                            data = limpar(celulas.get(2));
+                            categoria = limpar(celulas.get(3));
+                        } else if (inicioSomenteCompetencia.matcher(celulas.get(0)).matches()
+                                && celulas.size() >= 5) {
+                            paciente = limpar(celulas.get(1));
+                            exame = limpar(celulas.get(2));
+                            data = limpar(celulas.get(3));
+                            categoria = limpar(celulas.get(4));
+                        } else {
+                            continue;
+                        }
+                        if (paciente.isEmpty() || exame.isEmpty()) {
+                            continue;
+                        }
+                        atendimentos.add(new Atendimento(
+                                paciente, exame, categoria, data,
+                                "", "", "1", pagina));
                     }
                 }
             }

@@ -220,6 +220,63 @@ class ExtratorAtendimentosPdfTest {
         }
     }
 
+    @Test
+    void reconheceRelatorioUnitRaioXComTodasAsLinhas() throws IOException {
+        Path pdf = tempDir.resolve("unit-rx.pdf");
+        Path xlsx = tempDir.resolve("unit-rx.xlsx");
+        criarPdfUnitRx(pdf);
+
+        assertEquals(FormatoAtendimento.RX_UNIT,
+                ExtratorAtendimentosPdf.detectar(pdf).orElseThrow());
+
+        ResultadoConversao resultado = ConversorPdfXlsx.converter(pdf, xlsx);
+        assertEquals(1, resultado.abas());
+        assertEquals(2, resultado.linhas());
+
+        try (InputStream entrada = Files.newInputStream(xlsx);
+             XSSFWorkbook livro = new XSSFWorkbook(entrada)) {
+            Sheet folha = livro.getSheet("Atendimentos");
+            assertEquals("EDITH MARIA DOS SANTOS MACHADO", texto(folha, 1, 0));
+            assertEquals("Clavicula DAP", texto(folha, 1, 1));
+            assertEquals("DX", texto(folha, 1, 2));
+            assertEquals("06/10/2026", texto(folha, 1, 3));
+
+            assertEquals("MARIA JOSE SANTANA SILVA", texto(folha, 2, 0));
+            assertEquals("Umero EAP", texto(folha, 2, 1));
+            assertEquals("19/10/2026", texto(folha, 2, 3));
+        }
+    }
+
+    private static void criarPdfUnitRx(Path destino) throws IOException {
+        try (PDDocument documento = new PDDocument()) {
+            PDPage pagina = new PDPage();
+            documento.addPage(pagina);
+            try (PDPageContentStream conteudo = new PDPageContentStream(documento, pagina)) {
+                escrever(conteudo, 30, 730, "UNIT Raio-X — unit-rx — 11/2026");
+                escrever(conteudo, 30, 710, "1.110 exame(s) — emitido em 10/12/2026");
+                escrever(conteudo, 30, 680, "Competência");
+                escrever(conteudo, 110, 680, "Paciente");
+                escrever(conteudo, 310, 680, "Exame");
+                escrever(conteudo, 430, 680, "Data realização");
+                escrever(conteudo, 520, 680, "Categoria");
+                escrever(conteudo, 570, 680, "Valor bruto");
+                escrever(conteudo, 30, 650, "11/2026");
+                escrever(conteudo, 110, 650, "EDITH MARIA DOS SANTOS MACHADO");
+                escrever(conteudo, 310, 650, "Clavicula DAP");
+                escrever(conteudo, 430, 650, "06/10/2026");
+                escrever(conteudo, 520, 650, "DX");
+                escrever(conteudo, 570, 650, "R$ 12,00");
+                escrever(conteudo, 30, 620, "11/2026");
+                escrever(conteudo, 110, 620, "MARIA JOSE SANTANA SILVA");
+                escrever(conteudo, 310, 620, "Umero EAP");
+                escrever(conteudo, 430, 620, "19/10/2026");
+                escrever(conteudo, 520, 620, "DX");
+                escrever(conteudo, 570, 620, "R$ 12,00");
+            }
+            documento.save(destino.toFile());
+        }
+    }
+
     private static void criarPdfRx(Path destino) throws IOException {
         try (PDDocument documento = new PDDocument()) {
             PDPage pagina = new PDPage();

@@ -22,8 +22,11 @@ import org.example.excel.EstilosPlanilha;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.channels.FileChannel;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -132,6 +135,53 @@ public final class ConversorPdfXlsx {
         if (arquivoPdf.toAbsolutePath().normalize().equals(arquivoXlsx.toAbsolutePath().normalize())) {
             throw new ConversaoException("O arquivo de saída deve ser diferente do PDF de entrada.");
         }
+        validarDestino(arquivoXlsx);
+    }
+
+    private static void validarDestino(Path destino) {
+        if (!Files.exists(destino)) {
+            return;
+        }
+        try (FileChannel ignorado = FileChannel.open(destino, StandardOpenOption.WRITE)) {
+            // O arquivo existe e pode ser aberto para escrita.
+        } catch (FileSystemException e) {
+            if (arquivoEmUso(e)) {
+                throw new ConversaoException("O arquivo XLSX de saída está aberto em outro "
+                        + "programa:\n" + destino.toAbsolutePath()
+                        + "\n\nFeche-o no Excel/LibreOffice ou escolha outro nome.", e);
+            }
+            throw new ConversaoException("Não foi possível gravar no arquivo XLSX de saída:\n"
+                    + destino.toAbsolutePath()
+                    + "\n\nVerifique se ele está aberto em outro programa ou se você tem "
+                    + "permissão de escrita.", e);
+        } catch (IOException e) {
+            throw new ConversaoException("Não foi possível gravar no arquivo XLSX de saída:\n"
+                    + destino.toAbsolutePath()
+                    + "\n\nVerifique se ele está aberto em outro programa ou se você tem "
+                    + "permissão de escrita.", e);
+        }
+    }
+
+    /** Reconhece mensagens de arquivo bloqueado em Windows em português e inglês. */
+    private static boolean arquivoEmUso(Throwable erro) {
+        for (Throwable atual = erro; atual != null; atual = atual.getCause()) {
+            String mensagem = atual.getMessage();
+            if (mensagem == null) {
+                continue;
+            }
+            String texto = mensagem.toLowerCase(java.util.Locale.ROOT);
+            if (texto.contains("being used by another process")
+                    || texto.contains("used by another process")
+                    || texto.contains("sharing violation")
+                    || texto.contains("cannot access the file")
+                    || texto.contains("outro processo")
+                    || texto.contains("sendo usado")
+                    || texto.contains("em uso")
+                    || texto.contains("bloqueado")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<List<String>> extrairPagina(PDDocument documento, ObjectExtractor extrator,
